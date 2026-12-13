@@ -1,0 +1,94 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from pdfreport.designer import codecs
+from pdfreport.designer.draft import CHART, LAYOUT, Draft
+from pdfreport.designer.validate import validate
+from pdfreport.errors import RowError
+from pdfreport.metadata import loader
+
+DATA = Path(__file__).resolve().parents[1] / "data" / "metadata"
+SRC = {s.key: s for s in loader.SOURCES}
+
+
+def _records(key, file):
+    cols, rows = loader.read(DATA / file, SRC[key])
+    out = []
+    for r in rows:
+        rec = dict(zip(cols, r))
+        rec["EDL_SOR_CD"] = "NA"
+        out.append(rec)
+    return out
+
+
+@pytest.fixture(scope="module")
+def sample():
+    layout = _records("layout", "CRCA_DX_AUDT_PDF_MTDT_Load.txt")
+    chart = _records("chart", "CRCA_DX_AUDT_PDF_GRPH_MTDT_Load.txt")
+    return layout, chart
+
+
+def _draft(sample, sub_area):
+    layout, chart = sample
+    return Draft.from_rows(sub_area, [r for r in layout if r["PDF_SUB_AREA_NM"] == sub_area],
+                           [r for r in chart if r["PDF_SUB_AREA_NM"] == sub_area])
+
+
+def test_every_stored_json_value_survives_decode_then_encode(sample):
+    layout, _ = sample
+    columns = [*codecs.schema.OBJECTS, *codecs.schema.LISTS, "TBL_STYL", "TBL_STYL_DYNMC", "IMG_CLMNS_PARAMS"]
+    checked = 0
+    for r in layout:
+        for c in columns:
+            v = r.get(c)
+            if v in (None, ""):
+                continue
+            checked += 1
+            out = codecs.encode(c, codecs.decode(c, v))
+            if c == "TBL_STYL" or v == "Y":
+                assert out == v
+            else:
+                a = json.loads(v)
+                assert (json.loads(out) if out else None) == a or (a in (None, {}, []) and out is None), (c, v[:80])
+    assert checked > 150
+
+
+def test_published_sample_rows_have_no_problems(sample):
+    layout, _ = sample
+    for sub_area in sorted({r["PDF_SUB_AREA_NM"] for r in layout}):
+        assert validate(_draft(sample, sub_area), "DB") == [], sub_area
+
+
+def test_edit_undo_redo(sample):
+    d = _draft(sample, "PDF_ACPTBL_CMNDL_THRSHLDS_ANL")
+    row = next(e for e in d.entries if e.table == LAYOUT and e.data["CMPNT_TYPE"] == "table")
+    before = row.data["FNT_SIZE"]
+    d.set_field(row.id, "FNT_SIZE", 9)
+    assert d.get(row.id).data["FNT_SIZE"] == 9
+    assert d.undo() and d.get(row.id).data["FNT_SIZE"] == before
+    assert d.redo() and d.get(row.id).data["FNT_SIZE"] == 9
+
+
+def test_bad_edit_is_reported_and_leaves_the_draft_unchanged(sample):
+    d = _draft(sample, "PDF_ACPTBL_CMNDL_THRSHLDS_ANL")
+    with pytest.raises(RowError):
+        d.set_field(d.entries[0].id, "EDL_SOR_CD", "PST_ACTV")
+    row = next(e for e in d.entries if e.table == LAYOUT and e.data["CMPNT_TYPE"] == "table")
+    d.set_field(row.id, "QRY_TXT", "DELETE FROM t")
+    assert any(p.column == "QRY_TXT" for p in validate(d, "DB"))
+    d.set_field(row.id, "CMPNT_TYPE", "sparkle")
+    assert any("unknown component" in p.message for p in validate(d, "DB"))
+
+
+def test_moving_an_image_row_moves_its_chart_settings(sample):
+    d = _draft(sample, "EOC_PDF_INTERIM_CNTRCT_LVL_PAGE")
+    image = next(e for e in d.entries if e.table == LAYOUT and e.data["CMPNT_TYPE"] == "image")
+    chart = d.chart_of(image)
+    assert chart
+    d.move_row(image.id, image.data["PAGE_NMBR"], image.data["FRM_NUM"], 99)
+    assert d.chart_of(d.get(image.id)).data["ROW_ORDR"] == 99
+    assert validate(d, "DB") == []
+    d.delete_row(image.id)
+    assert not any(e.id == chart.id for e in d.entries)

@@ -46,3 +46,6 @@ Legacy renderer ran unmodified on the seeded database: 22 pages, text identical 
 
 ## Phase 5 (in review)
 `pdfreport all`, README, docs/METADATA_GUIDE.md, threshold seed rows, 62 tests. Compare still PASS 22/22. Open items in docs/PHASE5.md.
+
+## Phase 6 (in review)
+`pdfreport designer`: draft, preview, validate, publish and roll back through `EDL_SOR_CD`; forms instead of JSON. Proven against the live database. 82 tests. See docs/PHASE6.md.

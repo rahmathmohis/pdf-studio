@@ -42,6 +42,11 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--reference", type=Path, required=True, help="the reference PDF to compare with")
     a.add_argument("--out", default=Path("out"), type=Path)
     a.add_argument("--assets", default=Path("assets"), type=Path)
+    g = sub.add_parser("designer", help="open the web Designer (edits the two metadata tables)")
+    g.add_argument("--env", default=".env", type=Path)
+    g.add_argument("--port", default=8765, type=int)
+    g.add_argument("--assets", default=Path("assets"), type=Path)
+    g.add_argument("--out", default=Path("out"), type=Path)
     args = parser.parse_args(argv)
     if args.command == "doctor":
         return doctor.run(args.env)
@@ -62,6 +67,9 @@ def main(argv: list[str] | None = None) -> int:
             print("FIX    " + str(exc))
             return 1
         return 0
+    if args.command == "designer":
+        from pdfreport.designer import launch
+        return launch.run(args.env, args.port, args.assets, args.out)
     if args.command == "all":
         from pdfreport import pipeline
         return pipeline.run(args.env, args.tin, args.report, args.reference, args.out, args.assets)

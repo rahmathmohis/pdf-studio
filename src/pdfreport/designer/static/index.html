@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PDF Report Designer</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+  <b id="title">PDF Report Designer</b><span id="db"></span>
+  <span class="spacer"></span>
+  <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button>
+  <button id="save" disabled>Save draft</button>
+  <button id="preview" disabled>Preview</button>
+  <button id="publish" disabled class="primary">Publish</button>
+  <button id="rollback" disabled>Roll back</button>
+  <button id="discard" disabled>Discard draft</button>
+</header>
+<div id="status"></div>
+<main>
+  <nav id="areas"></nav>
+  <section id="outline"><p class="hint">Pick a sub-area on the left.</p></section>
+  <section id="form"></section>
+  <section id="pages"><div class="bar"><button id="closepv">Close</button>Preview with <select id="report"></select>
+    TIN <input id="tin" value="352528741" size="10"></div><div id="images"></div></section>
+</main>
+<script src="app.js"></script>
+</body></html>

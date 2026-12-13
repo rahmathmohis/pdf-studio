@@ -34,6 +34,7 @@ It stops at the first failing step and exits non-zero.
 | `render --tin T [--report interim\|thresholds\|final_letter]` | write a PDF to `out/render` |
 | `compare --candidate A --reference B` | page count and size, text, spans, lines, pixels; images in `out/compare` |
 | `all --reference B` | all of the above in order |
+| `designer [--port N]` | web page to edit, preview, publish and roll back (docs/PHASE6.md) |
 
 ## Layout
 
