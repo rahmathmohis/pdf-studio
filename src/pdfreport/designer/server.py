@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 from pdfreport.designer.session import Session
 
 STATIC = Path(__file__).parent / "static"
+TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html"}   # Windows registry types can be wrong for modules
 HEADER = "X-Designer"           # a custom header makes other web pages unable to post here without a CORS preflight
 
 
@@ -18,12 +19,12 @@ def make_handler(session: Session):
     routes = {
         "/api/open": lambda a: session.open(a["sub_area"], a.get("code"), bool(a.get("fresh"))),
         "/api/row": lambda a: session.row(a["id"]),
-        "/api/op": lambda a: session.op(a["op"], a.get("args", {})),
+        "/api/op": lambda a: session.op(a["op"], a.get("args", {}), a.get("revision")),
         "/api/save": lambda a: session.save(),
         "/api/publish": lambda a: session.publish(),
         "/api/rollback": lambda a: session.roll_back(),
         "/api/discard": lambda a: session.discard(),
-        "/api/preview": lambda a: {"pages": session.preview(a["report"], a["tin"])},
+        "/api/preview": lambda a: session.preview(a["report"], a["tin"], a.get("dpi", 110)),
         "/api/overview": lambda a: session.overview(),
         "/api/assist": lambda a: session.assist(str(a.get("request", ""))),
         "/api/assist/apply": lambda a: session.assist_apply(),
@@ -56,7 +57,8 @@ def make_handler(session: Session):
             file = (STATIC / name).resolve()
             if STATIC.resolve() not in file.parents or not file.is_file():
                 return self._json(404, {"error": "not found"})
-            self._send(200, file.read_bytes(), mimetypes.guess_type(file.name)[0] or "application/octet-stream")
+            kind = TYPES.get(file.suffix) or mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+            self._send(200, file.read_bytes(), kind)
 
         def do_POST(self):
             path = urlparse(self.path).path

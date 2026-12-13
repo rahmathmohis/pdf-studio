@@ -42,6 +42,7 @@ class Session:
         self._plain, self._qmark = None, None
         self.draft: Draft | None = None
         self.code = DEFAULT_DRAFT
+        self.revision = 0                       # counts content changes of the open draft; a stale page is refused
         self.pending: assistant.Proposal | None = None
         self.applied: list[dict] = []          # proposals applied to this draft, written into QUERY_TAG when it is saved
         self.saved: list | None = None          # entries as last saved or loaded, to tell whether there are unsaved edits
@@ -84,7 +85,7 @@ class Session:
         by_row: dict[str, list[dict]] = {}
         for p in problems:
             by_row.setdefault(p.row_id, []).append({"column": p.column, "message": p.message})
-        return {"sub_area": d.sub_area, "code": self.code, "unsaved": d.changed_from(self.saved),
+        return {"sub_area": d.sub_area, "code": self.code, "revision": self.revision, "unsaved": d.changed_from(self.saved),
                 "can_undo": bool(d._undo), "can_redo": bool(d._redo),
                 "rows": [{"id": e.id, "table": e.table, "page": plain(e.data["PAGE_NMBR"]), "frame": plain(e.data["FRM_NUM"]),
                           "order": plain(e.data["ROW_ORDR"]), "type": e.data.get("CMPNT_TYPE") or "chart",
@@ -109,34 +110,49 @@ class Session:
         self.draft = draft or store.load_published(sub_area)
         self.code = code
         self.pending, self.applied = None, []
+        self.revision += 1
         self.saved = [type(e)(e.id, e.table, dict(e.data)) for e in self.draft.entries]
         return {"from_draft": draft is not None, **self.view()}
 
-    def op(self, name: str, args: dict) -> dict:
+    def _one(self, name: str, args: dict) -> str | None:
+        """Apply one operation to the draft; returns the id of a row it created."""
         d = self.draft
-        if d is None:
-            raise ConfigError("open a sub-area first")
         if name == "set_field":
             e = d.get(args["id"])
             d.set_field(args["id"], args["column"], values.coerce(e.table, args["column"], args.get("value")))
         elif name == "move_row":
             d.move_row(args["id"], int(args["page"]), int(args["frame"]), Decimal(str(args["order"])))
         elif name == "add_row":
-            data = {k: values.coerce(args["table"], k, v) for k, v in args.get("data", {}).items()}
-            new = d.add_row(args["table"], data)
-            return {**self.view(), "new_id": new}
+            return d.add_row(args["table"], {k: values.coerce(args["table"], k, v) for k, v in args.get("data", {}).items()})
         elif name == "delete_row":
             d.delete_row(args["id"])
         elif name == "duplicate_row":
-            new = d.duplicate_row(args["id"])
-            return {**self.view(), "new_id": new}
-        elif name == "undo":
+            return d.duplicate_row(args["id"])
+        else:
+            raise ConfigError(f"unknown operation '{name}'")
+        return None
+
+    def op(self, name: str, args: dict, revision: int | None = None) -> dict:
+        """One operation, or `batch` (a list of operations that is one undo step and fails as a whole)."""
+        d = self.draft
+        if d is None:
+            raise ConfigError("open a sub-area first")
+        if revision is not None and revision != self.revision:
+            raise ConfigError("this page is out of date: the draft changed elsewhere (another tab or the assistant). Reload it.")
+        new_id = None
+        if name == "undo":
             d.undo()
         elif name == "redo":
             d.redo()
+        elif name == "batch":
+            steps = args.get("ops", [])
+            if not steps or any(s.get("op") == "batch" for s in steps):
+                raise ConfigError("a batch needs a list of operations and cannot contain another batch")
+            d.batch(lambda _: [self._one(s["op"], s.get("args", {})) for s in steps])
         else:
-            raise ConfigError(f"unknown operation '{name}'")
-        return self.view()
+            new_id = self._one(name, args)
+        self.revision += 1
+        return {**self.view(), **({"new_id": new_id} if new_id else {})}
 
     # -- state changes in Snowflake ---------------------------------------------------------------------
     def save(self) -> dict:
@@ -161,11 +177,12 @@ class Session:
         self.store().discard(self.draft.sub_area, self.code)
         return self.open(self.draft.sub_area, self.code, fresh=True)
 
-    def preview(self, report: str, tin: str) -> list[str]:
+    def preview(self, report: str, tin: str, dpi: int = preview.PREVIEW_DPI) -> dict:
         if not (tin.isdigit() and len(tin) == 9):
             raise ConfigError("provider TIN must be 9 digits")
-        pages = preview.render_draft(self._render_conn(), self.settings, self.draft, report, tin, self.out / "designer", self.assets)
-        return [p.name for p in pages]
+        pages, rects = preview.render_draft(self._render_conn(), self.settings, self.draft, report, tin,
+                                            self.out / "designer", self.assets, max(60, min(int(dpi), 220)))
+        return {"pages": pages, "rects": rects, "revision": self.revision}
 
     # -- assistant ---------------------------------------------------------------------------------------
     def _tag(self) -> str | None:
@@ -194,6 +211,7 @@ class Session:
         if self.pending is None:
             raise ConfigError("there is no proposal to apply")
         assistant.apply(self.draft, self.pending)
+        self.revision += 1
         ops_json = json.dumps([o.as_json() for o in self.pending.ops], sort_keys=True)
         self.applied.append({"proposal": hashlib.sha256(ops_json.encode()).hexdigest()[:12], "prompt": self.pending.prompt,
                              "model": self.pending.model})

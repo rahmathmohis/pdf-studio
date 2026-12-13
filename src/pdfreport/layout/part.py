@@ -10,6 +10,7 @@ from pdfreport.components.context import Context
 from pdfreport.components.registry import COMPONENTS
 from pdfreport.errors import RowError
 from pdfreport.layout.frames import Placed, place_frames
+from pdfreport.layout.tracking import Tracked, row_key
 from pdfreport.layout.frames_draw import BorderFrame, draw_borders, draw_header
 from pdfreport.metadata.rows import LayoutRow, parse_layout_row
 from pdfreport.metadata.settings import PageCfg, PageNumber, PdfSettings, read_settings
@@ -53,6 +54,9 @@ def _content(page: PageCfg, rows: list[LayoutRow], ctx: Context) -> dict[int, li
         if row.frame not in page.frames:
             raise RowError(f"{row.where}: frame {row.frame} has rows but no FRAME_CNFG")
         built = _build_row(row, ctx, page.frames[row.frame].width)
+        if ctx.recorder is not None:
+            key = row_key(row.page_sub_area, row.page, row.frame, row.order)
+            built = [Tracked(f, key, ctx.recorder) for f in built]
         frames.setdefault(row.frame, []).extend((f, row.kind == "table") for f in built)
     return frames
 

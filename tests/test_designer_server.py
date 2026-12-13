@@ -44,7 +44,8 @@ def post(url, body, header=True):
 
 
 def test_page_is_served_and_files_outside_static_are_not(base):
-    assert b"PDF Report Designer" in urllib.request.urlopen(base + "/").read()
+    assert b"Report Studio" in urllib.request.urlopen(base + "/").read()
+    assert urllib.request.urlopen(base + "/js/main.js").headers["Content-Type"].startswith("text/javascript")   # modules need a JS type
     for path in ("/..%2f..%2fcli.py", "/../cli.py", "/nothing.js"):
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(base + path)

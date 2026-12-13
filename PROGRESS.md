@@ -55,3 +55,6 @@ Assistant inside the Designer: typed ops, Cortex REST (`claude-sonnet-4-5`), cap
 
 ## Fresh-clone check
 Clone of 334c52a, new venv, `pip install -e .[dev]`: 106 tests pass; `pdfreport all` ran init, load-metadata, seed, assets, render, compare: PASS 22 of 22 pages (same pixel numbers). Used the existing PDF_REBUILD database and this machine's Windows fonts.
+
+## UI Phase 2: studio shell and canvas core (done)
+See docs/PHASE_UI2.md. 110 pytest + 8 node tests pass; compare still 22/22. Mouse drag/resize not yet driven in a browser.

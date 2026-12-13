@@ -1,0 +1,31 @@
+/* Design tokens: the only place colours, spacing and type sizes are defined. */
+:root {
+  --surface-0: #eef0f4;          /* app background */
+  --surface-1: #ffffff;          /* panels */
+  --surface-2: #f7f8fa;          /* cards, inputs, toolbars */
+  --surface-canvas: #d9dde4;     /* pasteboard behind the pages */
+  --line: #dfe3ea;               /* hairline borders */
+  --line-strong: #c3c9d4;
+  --ink: #1b2230;
+  --ink-2: #4a5468;
+  --ink-3: #7a8497;
+  --accent: #1f5fbf;
+  --accent-strong: #174a96;
+  --accent-bg: #e6eefb;
+  --ok: #1e7a3c;   --ok-bg: #e4f4ea;
+  --warn: #9a6200; --warn-bg: #fdf1d8;
+  --bad: #b3261e;  --bad-bg: #fbe7e5;
+  --info: #1f5fbf; --info-bg: #e6eefb;
+  /* report bands, used by the legend and rule swatches */
+  --band-commendable: #33cc33; --band-acceptable: #31869b; --band-below: #696969; --band-risk: #ff0000;
+  --s-1: 2px; --s-2: 4px; --s-3: 8px; --s-4: 12px; --s-5: 16px; --s-6: 24px; --s-7: 32px; --s-8: 48px;
+  --r-1: 4px; --r-2: 8px;
+  --shadow-1: 0 1px 2px rgba(20, 30, 50, .08);
+  --shadow-2: 0 4px 14px rgba(20, 30, 50, .14);
+  --shadow-3: 0 12px 36px rgba(20, 30, 50, .22);
+  --fs-1: 11px; --fs-2: 12px; --fs-3: 13px; --fs-4: 15px; --fs-5: 18px;
+  --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: Consolas, "Cascadia Mono", monospace;
+  --toolbar-h: 48px; --status-h: 24px; --rail-w: 280px; --inspector-w: 340px; --drawer-w: 400px;
+}
+.num, td.num, .tnum { font-variant-numeric: tabular-nums; }

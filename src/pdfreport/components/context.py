@@ -13,3 +13,4 @@ class Context:
     runner: Runner
     repo: Repository
     images_dir: Path
+    recorder: object | None = None       # Designer only: notes where each row is drawn

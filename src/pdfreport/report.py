@@ -76,7 +76,7 @@ def _contracts(runner: Runner, report: ReportDef, tin: str) -> list[dict[str, st
 
 
 def render(conn, settings: SnowflakeSettings, report: ReportDef, tin: str, out_dir: Path, assets: Path,
-           repo=None) -> Path:
+           repo=None, recorder=None) -> Path:
     """Render the report for one provider TIN. `conn` must use paramstyle 'qmark'.
     `repo` replaces the metadata repository (the Designer passes its unpublished draft)."""
     base = {"temp_prov_tin": tin, "epsd_infrmtnl_ind": "N", "temp_prov_nm": "", "temp_cntrct_id": "",
@@ -88,7 +88,7 @@ def render(conn, settings: SnowflakeSettings, report: ReportDef, tin: str, out_d
     for number, part in enumerate(report.parts):
         scopes = contracts if part.per == "contract" else contracts[:1]
         for index, values in enumerate(scopes):
-            ctx = Context(runner.with_values(**values), repo, assets / "Images")
+            ctx = Context(runner.with_values(**values), repo, assets / "Images", recorder)
             rows = repo.layout(part.sub_area)
             fonts |= set(json.loads(rows[0]["REQ_FONTS"] or "[]"))
             register_fonts(assets / "Fonts", fonts)

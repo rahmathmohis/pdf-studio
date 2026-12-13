@@ -92,3 +92,39 @@ def test_moving_an_image_row_moves_its_chart_settings(sample):
     assert validate(d, "DB") == []
     d.delete_row(image.id)
     assert not any(e.id == chart.id for e in d.entries)
+
+
+def _session(sample, sub_area):
+    from types import SimpleNamespace
+    from pdfreport.designer.session import Session
+    s = Session(SimpleNamespace(database="DB"), None, None)
+    s.draft = _draft(sample, sub_area)
+    s.saved = []
+    return s
+
+
+def test_batch_is_one_undo_step_and_all_or_nothing(sample):
+    s = _session(sample, "PDF_ACPTBL_CMNDL_THRSHLDS_ANL")
+    ids = [e.id for e in s.draft.entries if e.table == LAYOUT][:2]
+    orders = {i: s.draft.get(i).data["ROW_ORDR"] for i in ids}
+    s.op("batch", {"ops": [{"op": "set_field", "args": {"id": i, "column": "PAGE_SUB_AREA_NM", "value": "X"}} for i in ids]})
+    assert all(s.draft.get(i).data["PAGE_SUB_AREA_NM"] == "X" for i in ids)
+    s.op("undo", {})
+    assert all(s.draft.get(i).data["PAGE_SUB_AREA_NM"] != "X" for i in ids)
+    with pytest.raises(Exception):
+        s.op("batch", {"ops": [{"op": "set_field", "args": {"id": ids[0], "column": "PAGE_SUB_AREA_NM", "value": "Y"}},
+                               {"op": "delete_row", "args": {"id": "no-such-row"}}]})
+    assert s.draft.get(ids[0]).data["PAGE_SUB_AREA_NM"] != "Y" and {i: s.draft.get(i).data["ROW_ORDR"] for i in ids} == orders
+    with pytest.raises(Exception):
+        s.op("batch", {"ops": [{"op": "batch", "args": {"ops": []}}]})
+
+
+def test_a_stale_page_is_refused(sample):
+    s = _session(sample, "PDF_ACPTBL_CMNDL_THRSHLDS_ANL")
+    row = next(e for e in s.draft.entries if e.table == LAYOUT)
+    rev = s.revision
+    s.op("set_field", {"id": row.id, "column": "PAGE_SUB_AREA_NM", "value": "A"}, rev)
+    assert s.revision == rev + 1
+    with pytest.raises(Exception, match="out of date"):
+        s.op("set_field", {"id": row.id, "column": "PAGE_SUB_AREA_NM", "value": "B"}, rev)
+    assert s.draft.get(row.id).data["PAGE_SUB_AREA_NM"] == "A"
