@@ -6,3 +6,4 @@ __pycache__/
 .pytest_cache/
 reference/
 *.egg-info/
+assets/Fonts/*.ttf

@@ -7,7 +7,7 @@ from pdfreport.config import SnowflakeSettings
 from pdfreport.errors import ConfigError
 
 
-def connect(s: SnowflakeSettings):
+def connect(s: SnowflakeSettings, paramstyle: str | None = None):
     """Open a connection. Warehouse and database are optional so discovery works before they are chosen."""
     if s.missing():
         raise ConfigError("Missing settings: " + ", ".join(s.missing()))
@@ -17,6 +17,8 @@ def connect(s: SnowflakeSettings):
         args.update(authenticator="PROGRAMMATIC_ACCESS_TOKEN", token=s.secret)
     else:
         args.update(password=s.secret)
+    if paramstyle:
+        args["paramstyle"] = paramstyle
     if s.warehouse:
         args["warehouse"] = s.warehouse
     if s.database:
