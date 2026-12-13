@@ -52,3 +52,6 @@ Legacy renderer ran unmodified on the seeded database: 22 pages, text identical 
 
 ## Phase 7 (in review)
 Assistant inside the Designer: typed ops, Cortex REST (`claude-sonnet-4-5`), capped repair loop, dry-run SQL check, approve/reject, 26-request eval. Live 25/26 (tuned on the same set), scripted 26/26. 106 tests. See docs/PHASE7.md.
+
+## Fresh-clone check
+Clone of 334c52a, new venv, `pip install -e .[dev]`: 106 tests pass; `pdfreport all` ran init, load-metadata, seed, assets, render, compare: PASS 22 of 22 pages (same pixel numbers). Used the existing PDF_REBUILD database and this machine's Windows fonts.

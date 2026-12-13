@@ -45,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     g = sub.add_parser("designer", help="open the web Designer (edits the two metadata tables)")
     g.add_argument("--env", default=".env", type=Path)
     g.add_argument("--port", default=8765, type=int)
+    g.add_argument("--no-browser", action="store_true", help="do not open the page in the browser")
     g.add_argument("--assets", default=Path("assets"), type=Path)
     g.add_argument("--out", default=Path("out"), type=Path)
     e = sub.add_parser("assist-eval", help="score the AI assistant on the edit requests in eval/assistant_tasks.json")
@@ -77,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         return assist_report.run(args.env, args.live, set(args.only.split(",")) if args.only else None, args.out)
     if args.command == "designer":
         from pdfreport.designer import launch
-        return launch.run(args.env, args.port, args.assets, args.out)
+        return launch.run(args.env, args.port, args.assets, args.out, not args.no_browser)
     if args.command == "all":
         from pdfreport import pipeline
         return pipeline.run(args.env, args.tin, args.report, args.reference, args.out, args.assets)

@@ -75,9 +75,11 @@ def make_handler(session: Session):
     return Handler
 
 
-def serve(session: Session, port: int) -> None:
+def serve(session: Session, port: int, on_ready=None) -> None:
     server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(session))
     print(f"ok     Designer at http://127.0.0.1:{port}  (Ctrl+C to stop)")
+    if on_ready:
+        on_ready()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
