@@ -19,6 +19,10 @@ def main(argv: list[str] | None = None) -> int:
     m = sub.add_parser("load-metadata", help="load the two metadata sample files into the two tables")
     m.add_argument("--env", default=".env", type=Path)
     m.add_argument("--dry-run", action="store_true", help="parse and check the files, write nothing")
+    sd = sub.add_parser("seed", help="load deterministic synthetic source data (replaces only its own rows)")
+    sd.add_argument("--env", default=".env", type=Path)
+    sd.add_argument("--spec", type=Path, action="append", default=[], help="seed spec file (repeatable; default every data/seed/*.toml)")
+    sd.add_argument("--dry-run", action="store_true", help="build the rows and print counts, write nothing")
     args = parser.parse_args(argv)
     if args.command == "doctor":
         return doctor.run(args.env)
@@ -26,6 +30,8 @@ def main(argv: list[str] | None = None) -> int:
         return setup.init(args.env, args.dry_run)
     if args.command == "load-metadata":
         return setup.load_metadata(args.env, args.dry_run)
+    if args.command == "seed":
+        return setup.seed(args.env, args.spec, args.dry_run)
     return 2
 
 

@@ -1,0 +1,185 @@
+# Synthetic seed for the reference Interim Performance Report (22 pages).
+# Every number below is read from the reference PDF: page text for table values, chart images for
+# chart-only values (quartile labels, provider bars). Fields marked "chart" are first estimates and
+# are tuned against `compare` in Phase 4. No member-level data exists anywhere in this file.
+
+[provider]
+tin = "352528741"
+name = "Vanderbilt University Medical Center"
+payer = "Wellpoint"
+specialty = "Hospital"
+county = "Davidson"
+report_month = "February 2026"
+measure_start = 2025-01-01
+measure_end = 2025-12-31
+run_start = 2025-01-01
+run_end = 2025-09-30
+load_dtm = 2026-02-10T10:00:00
+report_date = 2026-02-10
+stop_loss = 0
+
+[[contract]]
+key = "asthma"
+id = "CNTRCT_ASTHMA"
+name = "Asthma acute exacerbation"
+short = "ASTHMA"
+seq = 1
+cmndbl = 663
+acptbl = 1293
+total_episodes = 212
+valid = 134
+cost = 136807
+band = "Acceptable"
+gate = "N"
+share_type = "N/A"
+share_amount = 0
+history = [1010, 925]
+base_episodes = 1757
+base_cost = 1350370
+provider_avgs = "provider_avg_asthma.csv"
+bin_edges = [678, 1099, 1520, 1941, 2362, 2783]
+bin_counts = [63, 32, 16, 3, 1, 12, 7]
+drugs = [["ALBUTEROL AER HFA", 390], ["FLUTICAS HFA AER 44MCG", 300], ["ALBUTEROL HFA 90 MCG INHALER", 150], ["FLUTICASONE PROP 50 MCG SPRAY", 140], ["PREDNISOLONE SOL 15MG/5ML", 134], ["CETIRIZINE SOL 5MG/5ML", 60]]
+metrics = [
+  {id = "AS1", name = "Follow-up care within post-trigger window", desc = "Percent of valid episodes where the patient receives relevant follow-up care within the post-trigger window", group = "Gain Sharing", you = 55.7, std = 30.0, ok = "Y", q = [30, 44, 55]},
+  {id = "AS2", name = "Appropriate medications in trigger/post-trigger", desc = "Percent of patients on appropriate medications determined by an administration of or filled prescription for oral corticosteroids and/or injectable corticosteroids within the trigger and post-trigger window. Patients < 5 years old are excluded from this quality metric", group = "Gain Sharing", you = 33.3, std = 60.0, ok = "N", q = [52, 69, 80]},
+  {id = "AS3", name = "Repeat acute exacerbation within post-trigger", desc = "Percent of valid episodes where the patient has a repeat asthma acute exacerbation within the post-trigger window", group = "Informational", you = 9.9, base = 12.7, q = [100, 100, 100]},
+  {id = "AS4", name = "Inpatient setting of acute exacerbation", desc = "Percent of valid episodes where the acute exacerbation during the trigger window is treated in an inpatient setting", group = "Informational", you = 9.0, base = 4.0, q = [100, 100, 100]},
+  {id = "AS5", name = "Smoking cessation counseling", desc = "Percent of valid episodes where smoking cessation counseling for the patient and/or family was offered (where applicable)", group = "Informational", you = 0.0, base = 0.2, q = [0, 0, 0], p100 = 2},
+  {id = "AS6", name = "Patient education on exacerbations", desc = "Percent of valid episodes where education on proper use of medication, trigger avoidance, or asthma action plan was discussed", group = "Informational", you = 0.9, base = 0.3, q = [0, 0, 0], p100 = 1.9},
+  {id = "AS7", name = "Chest x-ray utilization", desc = "Percent of valid episodes where the patient receives a chest x-ray", group = "Informational", you = 36.3, base = 58.1, q = [100, 100, 100]},
+  {id = "AS8", name = "Follow-up Care for Newly-diagnosed Asthma Cases", desc = "Percent of valid episodes where the patient has new-onset asthma or asthma-related medications and receives follow-up care within 14 days after the trigger window", group = "Informational", you = 26.5, base = 18.2, q = [0, 15, 28]},
+]
+categories = [
+  {code = "OP_PROF", name = "Outpatient professional", n = 133, you = 296, base_pct = 99, base = 200, q = [123, 161, 204]},
+  {code = "PHARMACY", name = "Pharmacy*", n = 86, you = 30, base_pct = 59, base = 29, q = [21, 28, 36]},
+  {code = "ED_OBS", name = "Emergency department or observation", n = 134, you = 545, base_pct = 100, base = 335, q = [225, 295, 390]},
+  {code = "OP_LAB", name = "Outpatient lab", n = 15, you = 34, base_pct = 10, base = 28, q = [0, 6, 26]},
+  {code = "OP_RAD", name = "Outpatient radiology", n = 41, you = 17, base_pct = 51, base = 12, q = [6, 8, 13]},
+  {code = "IP_PROF", name = "Inpatient professional", n = 1, you = 175, base_pct = 3, base = 218, q = [0, 0, 0]},
+  {code = "IP_FAC", name = "Inpatient facility", n = 0, you = 0, base_pct = 0, base = 2008, q = [0, 0, 0]},
+  {code = "OP_FAC", name = "Outpatient facility", n = 131, you = 134, base_pct = 88, base = 171, q = [120, 174, 272]},
+  {code = "OTHER", name = "Other", n = 8, you = 359, base_pct = 14, base = 330, q = [0, 190, 348]},
+]
+
+[[contract]]
+key = "backneck"
+id = "CNTRCT_BACKNECK"
+name = "Back/Neck Pain"
+short = "BACKNECK"
+seq = 2
+cmndbl = 330
+acptbl = 569
+total_episodes = 391
+valid = 123
+cost = 105119
+band = "Not Acceptable"
+gate = "Y"
+share_type = "RISK SHARING"
+share_amount = 17566
+share_percent = 50
+history = [739, 720]
+base_episodes = 7882
+base_cost = 4295722
+provider_avgs = "provider_avg_bn.csv"
+bin_edges = [381, 715, 1050, 1384, 1718, 2052]
+bin_counts = [32, 30, 24, 11, 10, 11, 5]
+care_providers = 32
+care_episodes = 40
+drugs = [["KETOROLAC TAB 10MG", 129], ["METHOCARBAM TAB 500MG", 107], ["AMOX/K CLAV TAB 875-125", 90], ["NAPROXEN TAB 500MG", 80], ["HYDROCO/APAP TAB 5-325MG", 77], ["CYCLOBENZAPRINE TAB 10MG", 40]]
+metrics = [
+  {id = "BN1", name = "Difference in Average MED/day", desc = "Percent of valid episodes where the average difference in morphine equivalent dose (MED)/day during the episode opioid window and the pre-trigger opioid window is less than or equal to zero", group = "Gain Sharing", you = 88.2, std = 80.0, ok = "Y", q = [80, 100, 100]},
+  {id = "BN2", name = "Average MED/day during the pre-trigger opioid window", desc = "Average morphine equivalence dose (MED)/day during the 1-60 days prior to the trigger window", group = "Informational", you = 0.14, base = 0.69, q = [14.0, 14.0, 14.0], p100 = 28},
+  {id = "BN3", name = "Average MED/day during the episode opioid window", desc = "Average morphine equivalence dose (MED)/day during the episode window", group = "Informational", you = 0.10, base = 1.01, q = [15.0, 15.0, 15.0], p100 = 30},
+  {id = "BN4", name = "Non-surgical management", desc = "Percent of valid episodes with non-surgical management (e.g., physical therapy) during the episode window", group = "Informational", you = 19.1, base = 15.8, q = [0, 0, 20]},
+  {id = "BN5", name = "Absence of spine x-ray imaging", desc = "Percent of valid low back pain episodes with no spine X-ray during the 29 days after diagnosis", group = "Informational", you = 75.9, base = 70.6, q = [52, 89, 100]},
+  {id = "BN6", name = "Absence of spine MRI imaging", desc = "Percent of valid low back pain episodes with no spine MRI during the 29 days after diagnosis", group = "Informational", you = 96.3, base = 97.1, q = [100, 100, 100]},
+  {id = "BN7", name = "Non-axial back/neck pain", desc = "Percent of total (valid and invalid) episodes with neurologic involvement", group = "Informational", you = 7.4, base = 9.5, q = [0, 0, 8], p100 = 9.5},
+  {id = "BN8", name = "Drug screen", desc = "Percent of valid episodes with a prescription filled for an opioid during the episode window that had a drug screening test during the episode window", group = "Informational", you = 0.0, base = 2.1, q = [0, 0, 0], p100 = 3},
+  {id = "BN9", name = "Opioid and benzodiazepine prescriptions", desc = "Percentage of valid episodes with both an opioid prescription and a benzodiazepine prescription filled during the trigger window", group = "Informational", you = 0.0, base = 1.8, q = [100, 100, 100]},
+]
+categories = [
+  {code = "OP_PROF", name = "Outpatient professional", n = 123, you = 343, base_pct = 100, base = 303, q = [113, 209, 335]},
+  {code = "PHARMACY", name = "Pharmacy*", n = 84, you = 38, base_pct = 79, base = 50, q = [23, 40, 58]},
+  {code = "ED_OBS", name = "Emergency department or observation", n = 87, you = 349, base_pct = 32, base = 264, q = [0, 36, 248]},
+  {code = "OP_LAB", name = "Outpatient lab", n = 44, you = 29, base_pct = 45, base = 37, q = [2, 17, 34]},
+  {code = "OP_RAD", name = "Outpatient radiology", n = 50, you = 85, base_pct = 35, base = 66, q = [0, 16, 45]},
+  {code = "IP_PROF", name = "Inpatient professional", n = 7, you = 278, base_pct = 1, base = 118, q = [0, 0, 0]},
+  {code = "IP_FAC", name = "Inpatient facility", n = 0, you = 0, base_pct = 0, base = 2, q = [0, 0, 0]},
+  {code = "OP_FAC", name = "Outpatient facility", n = 96, you = 223, base_pct = 39, base = 180, q = [0, 52, 144]},
+  {code = "OTHER", name = "Other", n = 6, you = 90, base_pct = 2, base = 176, q = [0, 0, 0]},
+]
+
+[[contract]]
+key = "perinatal"
+id = "CNTRCT_PERINATAL"
+name = "Perinatal"
+short = "PERINATAL"
+seq = 3
+cmndbl = 6944
+acptbl = 8665
+total_episodes = 883
+valid = 63
+cost = 509464
+band = "Acceptable"
+gate = "Y"
+share_type = "N/A"
+share_amount = 0
+history = [8352, 8421]
+base_episodes = 1297
+base_cost = 9188367
+provider_avgs = "provider_avg_peri.csv"
+bin_edges = [6492, 7835, 9177, 10520, 11863, 13205]
+bin_counts = [23, 12, 9, 7, 5, 4, 3]
+drugs = [["IBUPROFEN TAB 600MG", 420], ["VITAMIN D3 DRO 10MCG/ML", 128], ["PRENATAL TAB 28-0.8MG", 109], ["ONDANSETRON TAB 4MG ODT", 100], ["OXYCODONE TAB 5MG", 91], ["DOCUSATE CAP 100MG", 35]]
+metrics = [
+  {id = "PN1", name = "Screening for HIV", desc = "Percent of valid episodes where the patient is screened for HIV within the episode window", group = "Gain Sharing", you = 93.6, std = 90.0, ok = "Y", q = [92, 100, 100]},
+  {id = "PN2", name = "Screening for hepatitis C", desc = "Percent of valid episodes where the patient has a hepatitis C code reflecting screening, diagnosis, or management within the episode window", group = "Gain Sharing", you = 88.7, std = 50.0, ok = "Y", q = [58, 88, 100]},
+  {id = "PN3", name = "Primary C-section", desc = "Percent of valid episodes where the patient undergoes a C-section within the trigger window without a history of prior C-section", group = "Gain Sharing", you = 8.3, std = 25.0, ok = "Y", q = [100, 100, 100]},
+  {id = "PN4", name = "Screening for gestational diabetes", desc = "Percent of valid episodes where the patient is screened for gestational diabetes within the episode window", group = "Informational", you = 83.9, base = 80.5, q = [75, 89, 100]},
+  {id = "PN5", name = "Tdap vaccination", desc = "Percent of valid episodes where the patient is given a Tdap vaccination within the episode window", group = "Informational", you = 79.0, base = 71.4, q = [50, 91, 100]},
+  {id = "PN6", name = "C-section", desc = "Percent of valid episodes where the patient undergoes a C-section within the trigger window", group = "Informational", you = 30.7, base = 26.6, q = [100, 100, 100]},
+  {id = "PN7", name = "MFM services", desc = "Percent of valid episodes with diagnosis of diabetes where the patient receives services from a Maternal Fetal Medicine (MFM) provider during the episode window", group = "Informational", you = 100.0, base = 100.0, q = [100, 100, 100]},
+  {id = "PN8", name = "Routine Postpartum Care (one visit)", desc = "Percent of valid episodes where the patient has one postpartum visit within the post-trigger window plus an additional 24 days after the end of the episode window", group = "Informational", you = 66.1, base = 56.7, q = [22, 60, 80]},
+  {id = "PN9", name = "Routine Postpartum Care (two visits)", desc = "Percent of valid episodes where the patient has two postpartum visits within the post-trigger window plus an additional 24 days after the end of the episode window", group = "Informational", you = 30.7, base = 21.5, q = [0, 13, 33]},
+  {id = "PN10", name = "Mental Health Screening", desc = "Percent of valid episodes where the patient receives a mental health screening within the episode window.", group = "Informational", you = 0.0, base = 13.0, q = [0, 0, 3], p100 = 40},
+]
+categories = [
+  {code = "OP_PROF", name = "Outpatient professional", n = 52, you = 437, base_pct = 90, base = 355, q = [179, 304, 477]},
+  {code = "PHARMACY", name = "Pharmacy*", n = 56, you = 61, base_pct = 89, base = 92, q = [55, 78, 97]},
+  {code = "ED_OBS", name = "Emergency department or observation", n = 42, you = 571, base_pct = 61, base = 573, q = [357, 485, 639]},
+  {code = "OP_LAB", name = "Outpatient lab", n = 45, you = 343, base_pct = 96, base = 465, q = [349, 465, 590]},
+  {code = "OP_RAD", name = "Outpatient radiology", n = 61, you = 239, base_pct = 98, base = 408, q = [239, 356, 568]},
+  {code = "IP_PROF", name = "Inpatient professional", n = 61, you = 2139, base_pct = 100, base = 1808, q = [1607, 1843, 1971]},
+  {code = "IP_FAC", name = "Inpatient facility", n = 56, you = 4081, base_pct = 98, base = 3220, q = [2820, 3100, 3424]},
+  {code = "OP_FAC", name = "Outpatient facility", n = 61, you = 1005, base_pct = 64, base = 549, q = [242, 383, 537]},
+  {code = "OTHER", name = "Other", n = 33, you = 274, base_pct = 56, base = 290, q = [240, 280, 307]},
+]
+
+[[contract]]
+key = "tjr"
+id = "CNTRCT_TJR"
+name = "Total Joint Replacement"
+short = "TJR"
+seq = 4
+cmndbl = 9496
+acptbl = 13606
+total_episodes = 9
+valid = 0
+cost = 0
+band = "NA"
+gate = "N/A"
+history = [14683, 0]
+base_episodes = 67
+base_cost = 906573
+provider_avgs = "provider_avg_tjr.csv"
+metrics = [
+  {id = "TJ1", name = "Admission within the post-trigger window 1", desc = "Percent of valid episodes with an included admission or observation care within the post-trigger window 1", group = "Gain Sharing", std = 10.0, q = [10, 10, 10], base = 0.0},
+  {id = "TJ2", name = "Post-op deep vein thrombosis/pulmonary embolism", desc = "Percent of valid episodes with deep vein thrombosis (DVT)/pulmonary embolism (PE) within the first 30 days of the post-trigger window", group = "Informational", base = 0.0, q = [0, 0, 0]},
+  {id = "TJ3", name = "Post-op wound infections", desc = "Percent of valid episodes with post-operative wound infections within the post-trigger window", group = "Informational", base = 2.8, q = [50, 50, 50]},
+  {id = "TJ4", name = "Dislocations or fractures", desc = "Percent of valid episodes with a hip or knee dislocation or fracture within the post-trigger window", group = "Informational", base = 2.8, q = [50, 50, 50]},
+  {id = "TJ5", name = "Average length of stay", desc = "Average length of stay based on Medicaid covered days for episodes", group = "Informational", base = 0.22, q = [200.0, 200.0, 200.0], p100 = 400},
+  {id = "TJ6", name = "Difference in Average MED/Day", desc = "Percent of valid episodes where the average difference in morphine equivalent dose (MED) between the post-trigger opioid window and the pre-trigger opioid window, across valid episodes, is less than or equal to zero", group = "Informational", base = 81.9, q = [60, 100, 100]},
+]
+categories = []
+drugs = []

@@ -1,0 +1,140 @@
+# Second synthetic provider with edge cases. It has its own contract ids, so the reference
+# provider's base populations and quartiles are untouched. Nothing here comes from a reference PDF.
+#   EDGE_GAIN : commendable cost with gain sharing and a gain-share limit (positive total share)
+#   EDGE_QUAL : commendable cost but quality metrics not met (no gain share), no drug data
+#   EDGE_RISK : not acceptable cost with risk sharing (small), two drugs only
+#   EDGE_NONE : no valid episodes at all ("no data" branches)
+# The long provider name exercises the smaller font used for names over 50 characters.
+
+[population]
+care_providers = 8
+care_episodes = 20
+tin_start = 810_000_000
+id_start = 5_000_000
+audit_row = false
+
+[provider]
+tin = "900000001"
+name = "Synthetic Regional Health Partners and Affiliated Community Physician Network of Middle Tennessee"
+payer = "Wellpoint"
+specialty = "Multi-specialty group"
+county = "Sample"
+report_month = "February 2026"
+measure_start = 2025-01-01
+measure_end = 2025-12-31
+run_start = 2025-01-01
+run_end = 2025-09-30
+load_dtm = 2026-02-10T10:00:00
+report_date = 2026-02-10
+stop_loss = 25000
+
+[[contract]]
+key = "edge_gain"
+id = "EDGE_GAIN"
+name = "Edge case: gain sharing"
+short = "EDGE_GAIN"
+seq = 1
+cmndbl = 800
+acptbl = 1200
+gain_limit = 500
+total_episodes = 55
+valid = 40
+cost = 24000
+band = "Commendable"
+gate = "Y"
+share_type = "GAIN SHARING"
+share_amount = 4000
+share_percent = 50
+history = [650, 620]
+base_episodes = 300
+base_cost = 195000
+provider_avgs = [0, 0, 350, 420, 480, 520, 560, 600, 640, 700, 760, 820, 900, 1000, 1200, 1500]
+drugs = [["EDGE DRUG ONE", 300], ["EDGE DRUG TWO", 220], ["EDGE DRUG THREE", 90]]
+metrics = [
+  {id = "EG1", name = "Edge gain metric", desc = "Percent of valid episodes meeting the edge gain standard", group = "Gain Sharing", you = 70.0, std = 60.0, ok = "Y", q = [40, 55, 68]},
+  {id = "EG2", name = "Edge informational A", desc = "Percent of valid episodes with informational event A", group = "Informational", you = 12.5, base = 10.0, q = [5, 10, 15]},
+  {id = "EG3", name = "Edge informational B", desc = "Average informational measure B per episode", group = "Informational", you = 1.25, base = 1.5, q = [1.0, 1.5, 2.0]},
+]
+categories = [
+  {code = "OP_PROF", name = "Outpatient professional", n = 38, you = 150, base_pct = 90, base = 140, q = [100, 130, 160]},
+  {code = "PHARMACY", name = "Pharmacy*", n = 25, you = 40, base_pct = 60, base = 45, q = [30, 40, 55]},
+  {code = "ED_OBS", name = "Emergency department or observation", n = 10, you = 300, base_pct = 30, base = 280, q = [200, 260, 320]},
+]
+
+[[contract]]
+key = "edge_qual"
+id = "EDGE_QUAL"
+name = "Edge case: quality not met"
+short = "EDGE_QUAL"
+seq = 2
+cmndbl = 500
+acptbl = 900
+total_episodes = 30
+valid = 25
+cost = 10000
+band = "Commendable"
+gate = "N"
+share_type = "N/A"
+history = [450, 430]
+base_episodes = 400
+base_cost = 230000
+provider_avgs = [0, 250, 300, 340, 380, 400, 430, 470, 520, 560, 610, 680, 760, 900]
+metrics = [
+  {id = "EQ1", name = "Edge quality metric", desc = "Percent of valid episodes meeting the quality standard", group = "Gain Sharing", you = 20.0, std = 50.0, ok = "N", q = [30, 45, 60]},
+  {id = "EQ2", name = "Edge informational C", desc = "Percent of valid episodes with informational event C", group = "Informational", you = 5.0, base = 8.0, q = [2, 6, 12]},
+]
+categories = [
+  {code = "OP_PROF", name = "Outpatient professional", n = 24, you = 120, base_pct = 85, base = 125, q = [90, 120, 150]},
+  {code = "PHARMACY", name = "Pharmacy*", n = 15, you = 35, base_pct = 55, base = 40, q = [25, 38, 50]},
+  {code = "OP_LAB", name = "Outpatient lab", n = 6, you = 20, base_pct = 20, base = 22, q = [10, 20, 30]},
+]
+
+[[contract]]
+key = "edge_risk"
+id = "EDGE_RISK"
+name = "Edge case: risk sharing"
+short = "EDGE_RISK"
+seq = 3
+cmndbl = 300
+acptbl = 500
+total_episodes = 20
+valid = 15
+cost = 9000
+band = "Not Acceptable"
+gate = "Y"
+share_type = "RISK SHARING"
+share_amount = 375
+share_percent = 25
+history = [580, 610]
+base_episodes = 400
+base_cost = 250000
+provider_avgs = [0, 300, 380, 430, 480, 520, 560, 600, 640, 690, 760, 850, 950]
+drugs = [["EDGE DRUG RISK ONE", 210], ["EDGE DRUG RISK TWO", 95]]
+metrics = [
+  {id = "ER1", name = "Edge risk metric", desc = "Percent of valid episodes meeting the risk-contract standard", group = "Gain Sharing", you = 85.0, std = 80.0, ok = "Y", q = [70, 82, 90]},
+]
+categories = [
+  {code = "OP_PROF", name = "Outpatient professional", n = 15, you = 400, base_pct = 95, base = 380, q = [300, 360, 420]},
+  {code = "ED_OBS", name = "Emergency department or observation", n = 8, you = 700, base_pct = 40, base = 650, q = [400, 600, 800]},
+]
+
+[[contract]]
+key = "edge_none"
+id = "EDGE_NONE"
+name = "Edge case: no data"
+short = "EDGE_NONE"
+seq = 4
+cmndbl = 2000
+acptbl = 3000
+total_episodes = 6
+valid = 0
+cost = 0
+band = "NA"
+gate = "N/A"
+history = [0, 0]
+base_episodes = 12
+base_cost = 24000
+provider_avgs = [0, 0, 0, 1500, 2000, 2500]
+metrics = [
+  {id = "EN1", name = "Edge no-data metric", desc = "Percent of valid episodes (none exist)", group = "Gain Sharing", std = 10.0, q = [10, 10, 10]},
+]
