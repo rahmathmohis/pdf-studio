@@ -59,6 +59,14 @@ class Store:
         chart = _prefer_active(self._select(CHART, where, (sub_area, *ACTIVE_CODES)), LAYOUT_KEY)
         return Draft.from_rows(sub_area, layout, chart)
 
+    def load_previous(self, sub_area: str) -> Draft | None:
+        """The version the last publish replaced (PST_PREV), or None."""
+        where = "PDF_SUB_AREA_NM = %s AND EDL_SOR_CD = %s"
+        layout = self._select(LAYOUT, where, (sub_area, PREVIOUS))
+        if not layout:
+            return None
+        return Draft.from_rows(sub_area, layout, self._select(CHART, where, (sub_area, PREVIOUS)))
+
     def load_draft(self, sub_area: str, code: str) -> Draft | None:
         check_code(code)
         where = "PDF_SUB_AREA_NM = %s AND EDL_SOR_CD = %s"

@@ -17,7 +17,7 @@ export function createCommands(store, hooks = {}) {
     const s = store.get();
     const alive = new Set(view.rows.map((r) => r.id));
     const selection = s.selection.filter((id) => alive.has(id));
-    store.set({ view, selection, preview: { ...s.preview, stale: true }, ...extra });
+    store.set({ view, selection, preview: { ...s.preview, stale: true }, review: { ...s.review, changes: null, queries: null, error: "" }, ...extra });
     const p = primary(store.get());
     await loadRow(p);
     hooks.onContentChange && hooks.onContentChange();

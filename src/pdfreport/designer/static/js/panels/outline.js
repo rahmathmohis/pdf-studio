@@ -1,12 +1,16 @@
 import { h, clear } from "../ui/dom.js";
 import { icon } from "../ui/icons.js";
 import { baseType } from "../canvas/interact.js";
+import { palette } from "./palette.js";
+
+let adding = false;
 
 export function renderOutline(el, state, commands) {
   clear(el);
   el.append(h("div", { class: "panel-head" }, "Outline",
     h("span", { class: "grow", style: { flex: 1 } }),
-    h("button", { class: "btn small", title: "Add a spacer after the selected row", disabled: !state.view, onclick: () => addAfterSelection(state, commands) }, icon("plus", 12), "Row")));
+    h("button", { class: "btn small" + (adding ? " on" : ""), title: "Add a row", disabled: !state.view, onclick: () => { adding = !adding; renderOutline(el, state, commands); } }, icon("plus", 12), "Add")));
+  if (adding && state.view) el.append(palette(state, commands, () => { adding = false; }));
   if (!state.view) return el.append(h("div", { class: "empty" }, "Choose a sub-area."));
   const sel = new Set(state.selection);
   const body = h("div", { class: "panel-body" });
@@ -27,12 +31,4 @@ export function renderOutline(el, state, commands) {
   el.append(body);
   const current = body.querySelector(".orow.sel");
   if (current && !current.dataset.seen) current.scrollIntoView({ block: "nearest" });
-}
-
-function addAfterSelection(state, commands) {
-  const rows = state.view.rows.filter((r) => r.table === "layout");
-  const at = rows.find((r) => r.id === state.selection[state.selection.length - 1]) || rows[rows.length - 1];
-  const inFrame = rows.filter((r) => r.page === at.page && r.frame === at.frame);
-  const order = Math.max(...inFrame.map((r) => r.order)) + 1;
-  commands.addRow("layout", { PAGE_NMBR: at.page, FRM_NUM: at.frame, ROW_ORDR: order, CMPNT_TYPE: "empty_space", SPC_HGHT: 10 }).catch(() => {});
 }

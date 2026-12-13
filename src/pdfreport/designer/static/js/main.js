@@ -12,6 +12,7 @@ import { neighbour, resizeColumns, clamp } from "./canvas/interact.js";
 import { renderOutline } from "./panels/outline.js";
 import { renderInspector } from "./panels/inspector.js";
 import { renderAssistant } from "./panels/assistant.js";
+import { renderPublish } from "./panels/publish.js";
 import { renderToolbar } from "./panels/toolbar.js";
 import { renderStatus, renderProblems } from "./panels/statusbar.js";
 
@@ -48,10 +49,10 @@ const ui = {
   setAuto: (autoPreview) => store.set({ autoPreview }),
   assistant: () => store.set((s) => ({ panels: { ...s.panels, drawer: s.panels.drawer === "assistant" ? null : "assistant" } })),
   help: () => confirmDialog({ title: "Keyboard shortcuts", ok: "Close", body: h("div", { class: "keys" }, SHORTCUTS.flatMap(([k, d]) => [h("kbd", {}, k), h("span", {}, d)])) }),
-  async publish() {
-    const v = store.get().view;
-    if (v.problems.length) { store.set((s) => ({ panels: { ...s.panels, problems: true } })); return toast(`Fix ${v.problems.length} problem(s) before publishing.`, "error"); }
-    if (await confirmDialog({ title: "Publish this draft?", body: "It becomes the live version. The current one is kept so you can roll back.", ok: "Publish" })) commands.publish().then(refreshOverview).catch(() => {});
+  publish: () => store.set((s) => ({ panels: { ...s.panels, drawer: s.panels.drawer === "publish" ? null : "publish" } })),
+  async publishNow() {
+    if (await confirmDialog({ title: "Publish this draft?", body: "It becomes the live version. The current one is kept so you can roll back.", ok: "Publish" }))
+      commands.publish().then(() => { store.set((s) => ({ panels: { ...s.panels, drawer: null } })); refreshOverview(); }).catch(() => {});
   },
   async rollBack() { if (await confirmDialog({ title: "Roll back?", body: "Go back to the version before the last publish.", ok: "Roll back", danger: true })) commands.rollBack().then(refreshOverview).catch(() => {}); },
   async discard() { if (await confirmDialog({ title: "Discard the draft?", body: "The saved draft is deleted and you start again from the published version.", ok: "Discard", danger: true })) commands.discard().then(refreshOverview).catch(() => {}); },
@@ -61,7 +62,7 @@ const refreshOverview = () => post("/api/overview").then((o) => store.set({ over
 // ---- shell ----------------------------------------------------------------------------------------------
 const app = $("#app");
 const toolbar = h("header", { class: "toolbar" }), rail = h("aside", { class: "rail", "aria-label": "Outline" }), stage = h("main", { class: "stage", "aria-label": "Page" }),
-  inspector = h("aside", { class: "inspector", "aria-label": "Inspector" }), drawer = h("aside", { class: "drawer hidden", "aria-label": "Assistant" }),
+  inspector = h("aside", { class: "inspector", "aria-label": "Inspector" }), drawer = h("aside", { class: "drawer hidden", "aria-label": "Side drawer" }),
   bottom = h("section", { class: "bottom hidden", "aria-label": "Problems" }), statusbar = h("footer", { class: "statusbar" });
 app.append(toolbar, h("div", { class: "workspace" }, rail, stage, inspector, drawer), bottom, statusbar);
 attachCanvas({ stage, store, commands });
@@ -71,11 +72,12 @@ function render() {
   if (!s.overview) return;
   renderToolbar(toolbar, s, commands, ui);
   rail.classList.toggle("hidden", !s.panels.left); inspector.classList.toggle("hidden", !s.panels.right);
-  bottom.classList.toggle("hidden", !s.panels.problems); drawer.classList.toggle("hidden", s.panels.drawer !== "assistant");
+  bottom.classList.toggle("hidden", !s.panels.problems); drawer.classList.toggle("hidden", !s.panels.drawer);
   if (s.panels.left) renderOutline(rail, s, commands);
   if (s.panels.right) renderInspector(inspector, s, commands);
   if (s.panels.problems) renderProblems(bottom, s, commands);
   if (s.panels.drawer === "assistant") renderAssistant(drawer, s, commands, store);
+  if (s.panels.drawer === "publish") renderPublish(drawer, s, commands, store, ui);
   renderStage(stage, s);
   renderStatus(statusbar, s, store);
 }

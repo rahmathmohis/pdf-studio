@@ -58,3 +58,6 @@ Clone of 334c52a, new venv, `pip install -e .[dev]`: 106 tests pass; `pdfreport 
 
 ## UI Phase 2: studio shell and canvas core (done)
 See docs/PHASE_UI2.md. 110 pytest + 8 node tests pass; compare still 22/22. Mouse drag/resize not yet driven in a browser.
+
+## UI Phase 3: inspectors, data tools, publish workflow (done)
+See docs/PHASE_UI3.md. 112 pytest + 13 node tests pass; compare 22/22; browser walk-through done on the live DB.

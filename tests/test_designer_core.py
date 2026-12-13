@@ -128,3 +128,35 @@ def test_a_stale_page_is_refused(sample):
     with pytest.raises(Exception, match="out of date"):
         s.op("set_field", {"id": row.id, "column": "PAGE_SUB_AREA_NM", "value": "B"}, rev)
     assert s.draft.get(row.id).data["PAGE_SUB_AREA_NM"] == "A"
+
+
+def test_compare_matches_rows_by_position_and_reports_each_kind_of_change(sample):
+    from pdfreport.designer import review
+    base = _draft(sample, "PDF_ACPTBL_CMNDL_THRSHLDS_ANL")
+    work = _draft(sample, "PDF_ACPTBL_CMNDL_THRSHLDS_ANL")
+    assert review.compare(base, work) == []
+    rows = [e for e in work.entries if e.table == LAYOUT]
+    work.set_field(rows[0].id, "FNT_SIZE", 17)
+    work.delete_row(rows[-1].id)
+    work.add_row(LAYOUT, {"PAGE_NMBR": 9, "FRM_NUM": 1, "ROW_ORDR": 1, "CMPNT_TYPE": "empty_space", "SPC_HGHT": 5})
+    kinds = sorted(c["change"] for c in review.compare(base, work))
+    assert kinds == ["added", "changed", "deleted"]
+    with pytest.raises(Exception, match="no earlier version"):
+        review.compare(None, work)
+
+
+def test_query_check_reports_each_row_and_skips_picture_files(sample):
+    from pdfreport.designer import review
+    from pdfreport.errors import QueryError
+
+    def dry(sql):
+        if "BAD" in sql:
+            raise QueryError("dry run failed: bad column")
+        return ["A", "B"]
+    d = _draft(sample, "PDF_ACPTBL_CMNDL_THRSHLDS_ANL")
+    row = next(e for e in d.entries if e.table == LAYOUT and e.data.get("QRY_TXT"))
+    d.set_field(row.id, "QRY_TXT", "SELECT BAD FROM t")
+    out = review.check_queries(dry, d)
+    assert any(o["row"] == row.id and not o["ok"] and "bad column" in o["error"] for o in out)
+    assert all(o["ok"] for o in out if o["row"] != row.id)
+    assert review.columns_of(dry, d, next(o['row'] for o in out if o['ok'])) == ['A', 'B']

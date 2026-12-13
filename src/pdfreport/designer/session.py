@@ -15,7 +15,7 @@ from pdfreport.assistant.model import CortexModel
 from pdfreport.assistant.settings import load as load_assistant
 from pdfreport.config import SnowflakeSettings
 from pdfreport.data.connection import connect
-from pdfreport.designer import codecs, preview, schema, validate, values
+from pdfreport.designer import codecs, preview, review, schema, validate, values
 from pdfreport.designer.columns import columns
 from pdfreport.designer.draft import CHART, LAYOUT, NOT_EDITABLE, Draft
 from pdfreport.designer.store import PUBLISHED, Store, check_code
@@ -123,7 +123,11 @@ class Session:
         elif name == "move_row":
             d.move_row(args["id"], int(args["page"]), int(args["frame"]), Decimal(str(args["order"])))
         elif name == "add_row":
-            return d.add_row(args["table"], {k: values.coerce(args["table"], k, v) for k, v in args.get("data", {}).items()})
+            data = {k: values.coerce(args["table"], k, v) for k, v in args.get("data", {}).items()}
+            if args["table"] == LAYOUT and "PAGE_SUB_AREA_NM" not in data:      # a new row joins the page part of its neighbours
+                near = next((e for e in d.entries if e.table == LAYOUT and str(e.data["PAGE_NMBR"]) == str(data.get("PAGE_NMBR"))), None)
+                data["PAGE_SUB_AREA_NM"] = near.data.get("PAGE_SUB_AREA_NM") if near else None
+            return d.add_row(args["table"], data)
         elif name == "delete_row":
             d.delete_row(args["id"])
         elif name == "duplicate_row":
@@ -183,6 +187,25 @@ class Session:
         pages, rects = preview.render_draft(self._render_conn(), self.settings, self.draft, report, tin,
                                             self.out / "designer", self.assets, max(60, min(int(dpi), 220)))
         return {"pages": pages, "rects": rects, "revision": self.revision}
+
+    # -- review ------------------------------------------------------------------------------------------
+    def compare(self, against: str) -> dict:
+        if self.draft is None:
+            raise ConfigError("open a sub-area first")
+        store = self.store()
+        base = store.load_previous(self.draft.sub_area) if against == "previous" else store.load_published(self.draft.sub_area)
+        return {"against": against, "changes": review.compare(base, self.draft)}
+
+    def _dry(self):
+        return dry_run_mod.make(self._render_conn(), self.settings.database)
+
+    def columns(self, row_id: str) -> dict:
+        return {"columns": review.columns_of(self._dry(), self.draft, row_id)}
+
+    def check_queries(self) -> dict:
+        if self.draft is None:
+            raise ConfigError("open a sub-area first")
+        return {"queries": review.check_queries(self._dry(), self.draft)}
 
     # -- assistant ---------------------------------------------------------------------------------------
     def _tag(self) -> str | None:

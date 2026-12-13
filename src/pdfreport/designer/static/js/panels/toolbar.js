@@ -44,6 +44,6 @@ export function renderToolbar(el, state, commands, ui) {
     btn("Preview", "eye", ui.preview, { disabled: !v || state.preview.loading }),
     btn("Assistant", "sparkle", ui.assistant, { cls: state.panels.drawer === "assistant" ? "on" : "", disabled: !v }),
     btn("Save", "save", commands.save, { disabled: !(v && v.unsaved) }),
-    btn("Publish", "check", ui.publish, { cls: "primary", disabled: !v }),
+    btn("Publish", "check", ui.publish, { cls: state.panels.drawer === "publish" ? "primary on" : "primary", disabled: !v }),
     menu);
 }

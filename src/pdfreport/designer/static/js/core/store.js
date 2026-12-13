@@ -8,6 +8,7 @@ export const initialState = {
   report: "", tin: "352528741", autoPreview: true, zoom: 1.35,
   panels: { left: true, right: true, problems: false, drawer: null },   // drawer: null | "assistant" | "publish"
   busy: 0, status: { text: "", kind: "" }, proposal: null, ask: "",
+  review: { against: "live", changes: null, queries: null, error: "" },   // publish drawer: draft compared with live or previous; null = needs loading
 };
 
 export function createStore(state = initialState) {
