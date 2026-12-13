@@ -38,3 +38,6 @@ Resume point for a new session. Keep this current: done, next, open questions.
 ## Known estimates (tune in Phase 4)
 - Distribution-chart bars are read from image pixels (about 1 px). P0/P100 of the quality and cost charts are estimated where no label shows them.
 - The `reference.toml` Back/Neck provider bar count (403 slots) comes from an inferred bar pitch; confirm when that chart is rebuilt.
+
+## Phase 1 (done, awaiting review)
+Legacy renderer ran unmodified on the seeded database: 22 pages, text identical on all pages, pixel diff 0% on 7 pages and 0.27-1.75% on the chart pages. Details in docs/BASELINE.md. Loader fixed for empty cells and file escapes.

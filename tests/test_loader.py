@@ -15,13 +15,13 @@ def test_sample_files_match_expected_counts():
     assert len(loader.read(ROOT / "data/metadata" / chart.file, chart)[1]) == 14
 
 
-def test_null_tokens_become_none(tmp_path):
+def test_null_tokens_become_none_and_empty_cells_stay_empty(tmp_path):
     src = loader.SOURCES[0]
     cols = "|".join(["PDF_SUB_AREA_NM", "PAGE_SUB_AREA_NM", "PAGE_NMBR", "FRM_NUM", "ROW_ORDR", "CMPNT_TYPE", "X"])
     f = tmp_path / "f.txt"
     f.write_text(f"{cols}\nA|B|1|1|1|text|NULL\nA|B|1|1|2|text|null\nA|B|1|1|3|text|\n", encoding="utf-8")
     rows = loader.read(f, src)[1]
-    assert [r[-1] for r in rows] == [None, None, None]
+    assert [r[-1] for r in rows] == [None, None, ""]   # empty cell stays an empty string
 
 
 def test_duplicate_key_reports_line(tmp_path):
