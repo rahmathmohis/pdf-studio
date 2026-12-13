@@ -61,3 +61,6 @@ See docs/PHASE_UI2.md. 110 pytest + 8 node tests pass; compare still 22/22. Mous
 
 ## UI Phase 3: inspectors, data tools, publish workflow (done)
 See docs/PHASE_UI3.md. 112 pytest + 13 node tests pass; compare 22/22; browser walk-through done on the live DB.
+
+## UI Phase 4: verify and polish (done)
+See docs/PHASE_UI4.md. All UI phases complete.

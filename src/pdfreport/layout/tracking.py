@@ -39,6 +39,7 @@ class Tracked(Flowable):
 
     def wrap(self, avail_width, avail_height):
         self.width, self.height = self.inner.wrap(avail_width, avail_height)
+        self._box_width = self.width if self.width > 2 else avail_width      # a spacer is 1 pt wide: show it frame-wide
         return self.width, self.height
 
     def getSpaceBefore(self):
@@ -52,5 +53,5 @@ class Tracked(Flowable):
 
     def draw(self):
         e, f = self.canv._currentMatrix[4], self.canv._currentMatrix[5]
-        self.recorder.add(self.key, self.canv, e, f, self.width, self.height)
+        self.recorder.add(self.key, self.canv, e, f, self._box_width, self.height)
         self.inner.drawOn(self.canv, 0, 0)

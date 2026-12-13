@@ -39,6 +39,8 @@ export function renderToolbar(el, state, commands, ui) {
     h("span", { class: "num", style: { minWidth: "42px", textAlign: "center" } }, Math.round(state.zoom / 1.35 * 100) + "%"),
     h("button", { class: "btn icon", title: "Zoom in (+)", onclick: () => ui.zoom(1.1) }, icon("plus", 15)),
     h("span", { class: "grow" }),
+    h("button", { class: "btn icon" + (state.panels.left ? " on" : ""), title: "Outline ([)", "aria-pressed": String(state.panels.left), onclick: () => ui.toggle("left") }, icon("left", 15)),
+    h("button", { class: "btn icon" + (state.panels.right ? " on" : ""), title: "Inspector (])", "aria-pressed": String(state.panels.right), onclick: () => ui.toggle("right") }, icon("right", 15)),
     reports.length > 1 ? h("select", { "aria-label": "Report to preview with", onchange: (e) => ui.setReport(e.target.value) }, ...reports.map((r) => h("option", { value: r, selected: r === state.report }, r))) : null,
     h("label", { class: "hint", title: "Draw the page again shortly after each change" }, h("input", { type: "checkbox", checked: state.autoPreview, onchange: (e) => ui.setAuto(e.target.checked) }), " Auto-preview"),
     btn("Preview", "eye", ui.preview, { disabled: !v || state.preview.loading }),

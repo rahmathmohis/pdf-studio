@@ -79,3 +79,14 @@ textarea { min-height: 56px; font-family: var(--mono); font-size: var(--fs-2); r
 .diff-row { border: 1px solid var(--line); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); margin: var(--s-2) 0; background: var(--surface-1); }
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-1); overflow: hidden; } .seg button { border: 0; background: var(--surface-1); padding: 3px 10px; cursor: pointer; } .seg button.on { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
 .check { display: flex; gap: var(--s-3); align-items: flex-start; padding: 3px 0; font-size: var(--fs-2); }
+
+/* narrow windows: side panels float over the canvas instead of squeezing it */
+@media (max-width: 900px) {
+  .rail, .inspector { position: absolute; top: 0; bottom: 0; z-index: 15; box-shadow: var(--shadow-2); }
+  .rail { left: 0; } .inspector { right: 0; }
+  .drawer { width: min(var(--drawer-w), 100%); }
+  .toolbar { overflow-x: auto; } .toolbar .brand { display: none; }
+}
+.boot-error { margin: var(--s-8) auto; max-width: 480px; text-align: center; } .boot-error .btn { margin-top: var(--s-4); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.toolbar label, .toolbar .btn { white-space: nowrap; flex: none; }

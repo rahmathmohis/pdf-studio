@@ -17,6 +17,7 @@ import { renderToolbar } from "./panels/toolbar.js";
 import { renderStatus, renderProblems } from "./panels/statusbar.js";
 
 const store = createStore(structuredClone(initialState));
+if (window.innerWidth < 900) store.set({ panels: { ...store.get().panels, left: false, right: false } });   // narrow window: panels start closed
 const ZOOM_HOME = 1.35;
 
 const scheduleAuto = debounce(() => { const s = store.get(); if (s.autoPreview && s.view && s.preview.pages.length) ui.preview(); }, 1500);
@@ -44,6 +45,7 @@ const ui = {
       if (store.get().view.revision !== r.revision) scheduleAuto();
     } catch (e) { store.set((x) => ({ preview: { ...x.preview, loading: false, error: e.message } })); }
   },
+  toggle: (k) => store.set((s) => ({ panels: { ...s.panels, [k]: !s.panels[k] } })),
   zoom: (f) => store.set((s) => ({ zoom: f === 0 ? ZOOM_HOME : clamp(s.zoom * f, 0.5, 3) })),
   setReport: (report) => { store.set({ report }); ui.preview(); },
   setAuto: (autoPreview) => store.set({ autoPreview }),
@@ -97,7 +99,7 @@ installKeys({
   undo: () => commands.undo().catch(() => {}), redo: () => commands.redo().catch(() => {}),
   duplicate: () => { const id = primary(store.get()); if (id) commands.duplicateRow(id).catch(() => {}); },
   remove: () => { const ids = store.get().selection; if (ids.length) commands.deleteRows(ids).catch(() => {}); },
-  toggle: (k) => store.set((s) => ({ panels: { ...s.panels, [k]: !s.panels[k] } })),
+  toggle: ui.toggle,
   zoom: ui.zoom, help: ui.help,
   nudge([dx, dy], step) {
     const rows = selectedRows(); const s = store.get();
@@ -125,13 +127,19 @@ function swapOps(frameRows, i, j, r) {
 }
 window.addEventListener("beforeunload", (e) => { const v = store.get().view; if (v && v.unsaved) { e.preventDefault(); e.returnValue = ""; } });
 
-// ---- start ----------------------------------------------------------------------------------------------
-(async () => {
+// ---- start ---------------------------------------------------------------------------------------------
+async function start() {
+  app.querySelector(".boot-error")?.remove();
   commands.setStatus("Connecting to Snowflake…");
   try {
     const o = await post("/api/overview");
     store.set({ overview: o });
     commands.setStatus("");
     if (o.open) { await commands.applyView(o.open); store.set({ report: (o.sub_areas.find((a) => a.name === o.open.sub_area) || {}).reports?.[0] || "" }); ui.preview(); }
-  } catch (e) { app.append(h("div", { class: "empty" }, e.message)); toast(e.message, "error"); }
-})();
+  } catch (e) {
+    commands.setStatus("");
+    app.append(h("div", { class: "boot-error", role: "alert" }, h("h3", {}, "Could not load the Designer"), h("p", {}, e.message),
+      h("button", { class: "btn primary", onclick: start }, "Try again")));
+  }
+}
+start();

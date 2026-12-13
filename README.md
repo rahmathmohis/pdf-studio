@@ -35,7 +35,7 @@ It stops at the first failing step and exits non-zero.
 | `compare --candidate A --reference B` | page count and size, text, spans, lines, pixels; images in `out/compare` |
 | `all --reference B` | all of the above in order |
 | `assist-eval [--live]` | score the AI assistant on `eval/assistant_tasks.json` (docs/PHASE7.md) |
-| `designer [--port N]` | web page to edit, preview, publish and roll back (docs/PHASE6.md) |
+| `designer [--port N]` | studio page: click rows on the page, edit, preview, review changes, publish, roll back (docs/PHASE_UI2.md, PHASE_UI3.md) |
 
 ## Layout
 
