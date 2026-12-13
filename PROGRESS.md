@@ -12,6 +12,11 @@ Resume point for a new session. Keep this current: done, next, open questions.
   - `pdfreport init` created database `PDF_REBUILD`, schemas `CRCA_ANTM_DX` / `CRCA_ANTM_STG` and 14 tables (17 objects) from `sql/ddl.sql`. It only runs `CREATE ... IF NOT EXISTS`.
   - `pdfreport load-metadata` loaded 357 layout rows and 14 chart rows, run twice with the same result. Counts equal the files.
   - 11 offline tests pass.
+- Phase 3 seed (measured):
+  - `pdfreport seed` loaded 13,321 episode rows, 682 provider summaries, 18,827 care-category rows and the small tables for two providers; a re-run replaced them (counts equal the build).
+  - Every interim layout query runs without error. For the reference provider they return the numbers printed on pages 1-22 (overall table, contract tables, provider base, histogram labels and counts, quality and drug tables). `tools/check_seed.py`: 87 chart queries, 0 differences.
+  - Edge provider (TIN 900000001) exercises the gain-share, quality-not-met, risk-share, no-data and long-name branches and the positive-total overall table.
+  - 24 offline tests pass. See `docs/SEED.md`.
 
 ## Decisions made on the user's delegation ("use your best decision")
 - Target is a **new** database `PDF_REBUILD`, warehouse `PDF_STUDIO_WH`. `D01_CRCA` is untouched: 8 of its 11 source tables differ from the DDL (types and column counts), so reusing it would hide real differences.
@@ -22,11 +27,14 @@ Resume point for a new session. Keep this current: done, next, open questions.
 - The runtime currently uses `ACCOUNTADMIN`. A least-privilege role (read on the source schema, write on the two STG tables) is a later improvement.
 
 ## Next
-1. Phase 3 seed data: derive deterministic rows from the reference PDF (4 contracts, one interim run each), plus edge cases in a second synthetic provider.
-2. Phase 1 baseline: run the vendored legacy renderer with stubs, to separate data problems from rebuild problems.
-3. Phase 4 rebuild, one page type at a time, each passing `compare`.
+1. Phase 1 baseline: run the vendored legacy renderer with stubs, to separate data problems from rebuild problems.
+2. Phase 4 rebuild, one page type at a time, each passing `compare`.
 
 ## Environment notes
 - Use `rebuild/.venv/Scripts/python.exe`. The system Python lacks matplotlib; `python -I` drops user site-packages.
 - Reference PDF: `G:\PDF Studio\CVBCEXG_VanderbiltUniversi_28741_InterimPerformanceReport_TNFEB26 (1).pdf` (kept outside git).
 - Merge JSON copy: `assets/config/CRCA_DX_EOC_INTRM_MERGE_PDF_SHEETS.json`.
+
+## Known estimates (tune in Phase 4)
+- Distribution-chart bars are read from image pixels (about 1 px). P0/P100 of the quality and cost charts are estimated where no label shows them.
+- The `reference.toml` Back/Neck provider bar count (403 slots) comes from an inferred bar pitch; confirm when that chart is rebuilt.
