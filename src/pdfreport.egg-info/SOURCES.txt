@@ -1,0 +1,15 @@
+pyproject.toml
+src/pdfreport/__init__.py
+src/pdfreport/cli.py
+src/pdfreport/config.py
+src/pdfreport/doctor.py
+src/pdfreport/errors.py
+src/pdfreport.egg-info/PKG-INFO
+src/pdfreport.egg-info/SOURCES.txt
+src/pdfreport.egg-info/dependency_links.txt
+src/pdfreport.egg-info/entry_points.txt
+src/pdfreport.egg-info/requires.txt
+src/pdfreport.egg-info/top_level.txt
+src/pdfreport/data/__init__.py
+src/pdfreport/data/connection.py
+tests/test_config.py

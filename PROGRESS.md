@@ -5,19 +5,26 @@ Resume point for a new session. Keep this current: done, next, open questions.
 ## Done
 - Phase 0 inventory: reference PDF, DDL, samples, merge JSON found; `legacy_project/` split from `all_files.txt` (411 files).
 - Fonts: Windows Calibri v6.27 accepted by the user; widths match the reference (1,293 spans checked).
-- Venv created in `rebuild/.venv` (ReportLab 5.1.3, matplotlib 3.11.2, PyPDF2 3.0.1, pandas 3.1.2, snowflake-connector-python 5.4.0, PyMuPDF 2.2, Python 3.14.7).
-- Four read-only audits written to `G:\PDF Studio\_scratch\audit_*.md` (generic framework, charts, data map, AI/designer).
-- `docs/AUDIT.md` and `docs/ARCHITECTURE.md` written (design proposal, no code yet).
+- Venv in `rebuild/.venv` (ReportLab 5.1.3, matplotlib 3.11.2, PyPDF2 3.0.1, pandas 3.1.2, snowflake-connector-python 5.4.0, PyMuPDF 2.2, Python 3.14.7).
+- Four read-only audits in `G:\PDF Studio\_scratch\audit_*.md`; `docs/AUDIT.md` and `docs/ARCHITECTURE.md` written.
+- Phase 2 database (measured):
+  - `pdfreport doctor` connects with the PAT from `.env` (never printed).
+  - `pdfreport init` created database `PDF_REBUILD`, schemas `CRCA_ANTM_DX` / `CRCA_ANTM_STG` and 14 tables (17 objects) from `sql/ddl.sql`. It only runs `CREATE ... IF NOT EXISTS`.
+  - `pdfreport load-metadata` loaded 357 layout rows and 14 chart rows, run twice with the same result. Counts equal the files.
+  - 11 offline tests pass.
+
+## Decisions made on the user's delegation ("use your best decision")
+- Target is a **new** database `PDF_REBUILD`, warehouse `PDF_STUDIO_WH`. `D01_CRCA` is untouched: 8 of its 11 source tables differ from the DDL (types and column counts), so reusing it would hide real differences.
+- Sample metadata rows load with `EDL_SOR_CD='NA'`, `EDL_RUN_ID='SAMPLE_LOAD'`. Reloading replaces only that run's rows.
+- One document is built directly with the "Page n of N" footer. There is no separate PyPDF2 merge step. The merge JSON is only read for footer position and order.
+- D2-D10 in `docs/AUDIT.md` section 0 are taken as accepted, including the optional `bold_numbers` key (D9).
+- JSON stays only where it helps the AI assistant; forms and the API use typed fields.
+- The runtime currently uses `ACCOUNTADMIN`. A least-privilege role (read on the source schema, write on the two STG tables) is a later improvement.
 
 ## Next
-1. User reviews Phase 0 and answers D1-D10 (see `docs/AUDIT.md` section 0).
-2. Phase 1 baseline: run the vendored legacy renderer locally with stubbed AWS/Glue.
-3. Phase 2 database scripts (needs D1 and user approval of target DB/schemas before any DDL/DML).
-
-## Open questions
-See `docs/AUDIT.md` section 0 (D1 credentials, D2 run config and driver query, D3 draft preview, D4 ACTV/NA tie-break,
-D5 EDL ids, D6 reference PDF location, D7 provider names, D8 reference PDFs and merge JSONs for other report families,
-D9 bold page numbers key, D10 no-raw-JSON scope).
+1. Phase 3 seed data: derive deterministic rows from the reference PDF (4 contracts, one interim run each), plus edge cases in a second synthetic provider.
+2. Phase 1 baseline: run the vendored legacy renderer with stubs, to separate data problems from rebuild problems.
+3. Phase 4 rebuild, one page type at a time, each passing `compare`.
 
 ## Environment notes
 - Use `rebuild/.venv/Scripts/python.exe`. The system Python lacks matplotlib; `python -I` drops user site-packages.

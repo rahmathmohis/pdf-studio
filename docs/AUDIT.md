@@ -293,3 +293,13 @@ Risks:
 
 - Phase 1 baseline: stub `awsglue`, `pyspark`, `boto3`, `ReduceReuseRecycle`, `snowflake.connector` and run the vendored framework against seeded data (the legacy `scripts/glue_legacy_local_run.py` is a model for the stubs). Needs Phase 2/3 data, so it will run after seeds exist; if running it first on a local fake cursor is cheaper, I will do that instead and say so.
 - Phase 2 and 3 need D1 (credentials) and your approval of the target DB and schemas before any DDL or DML.
+
+## 15. Decisions after Phase 0 review
+
+The user delegated the open decisions ("use your best decision"). Recorded here; `PROGRESS.md` has the same list.
+
+- D1-D10 above are accepted as proposed. D9 (`bold_numbers` in `PAGE_NUM_CNFG`) is an approved addition to existing JSON text.
+- Snowflake: new database `PDF_REBUILD`, warehouse `PDF_STUDIO_WH`. `D01_CRCA` is not used because 8 of its 11 source tables differ from the DDL.
+- No separate merge step: one document is built with the footer drawn in the same pass.
+- JSON may be used for AI edit proposals; user-facing forms and the API use typed fields.
+- Row counts after `load-metadata`: layout 357, chart 14 (equal to the files, repeatable).
