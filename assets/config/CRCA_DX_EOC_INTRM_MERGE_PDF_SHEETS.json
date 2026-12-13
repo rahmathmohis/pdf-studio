@@ -1,0 +1,27 @@
+{
+    "src_pdf_rpt_path": "outbound/EOC/Quarterly_PDF_files/Performance_Report/",
+    "trgt_pdf_rpt_path" : "outbound/EOC/Quarterly_PDF_files/Performance_Report/All_PDF_Reports_Merged/",
+    "static_page_path" : "outbound/EOC/Quarterly_PDF_files/Performance_Report/",
+    "FILE_NAME": "CVBCEXG_{temp_org_nm}_{temp_prov_tin}_InterimPerformanceReport_{file_report_date}.pdf",
+    "FILE_NAME_FF": "CVBCEXG_{temp_org_nm}_{temp_prov_tin}_PerformanceReport_{file_report_year}_{file_report_date}.pdf",
+    "FF_NM" : "Annual Performance Reports",
+    "QF_NM" : "Quarterly Performance Reports",
+    "EXTRACT_NAME": "Interim Report Indicator",
+    "ORDER": [
+        "Header_Page_CNTRCT",
+        "Overall Interim Performance Summary_CNTRCT",
+        "CNTRCT_1",
+        "CNTRCT_2"
+    ],
+    "LOAD_TYPE": "QTRLY",
+    "EXTRCT_VAL_CD": "Y",
+    "PAGE_SKIP": [0],
+    "ADITIONAL_PAGE_COUNT": 3,
+    "PAGE_FOOTER_TEXT": "Page {actual_page_number} of {total_pages}",
+    "X_POS": 258,
+    "Y_POS": 10,
+    "FONT_SZ": 8,
+    "FONT_CLR": "#000000",
+    "FONT_NM": "calibri"
+}
+
