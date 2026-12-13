@@ -74,18 +74,23 @@ class Store:
                     "ORDER BY ORDINAL_POSITION", (schema, name))
         return [r[0] for r in cur.fetchall()]
 
-    def _transaction(self, work) -> None:
+    def _transaction(self, work, tag: str | None = None) -> None:
+        """Run `work(cursor)` in one transaction. `tag` goes into Snowflake's QUERY_TAG, so the query history says who wrote."""
         self._conn.autocommit(False)
         try:
+            if tag:
+                self._conn.cursor().execute("ALTER SESSION SET QUERY_TAG = %s", (tag[:2000],))
             work(self._conn.cursor())
             self._conn.commit()
         except Exception:
             self._conn.rollback()
             raise
         finally:
+            if tag:
+                self._conn.cursor().execute("ALTER SESSION UNSET QUERY_TAG")
             self._conn.autocommit(True)
 
-    def save_draft(self, draft: Draft, code: str) -> int:
+    def save_draft(self, draft: Draft, code: str, tag: str | None = None) -> int:
         """Replace this sub-area's draft rows with the draft's current rows; returns the number written."""
         check_code(code)
         now = datetime.utcnow()
@@ -109,10 +114,10 @@ class Store:
                 sql = f"INSERT INTO {self._table(table)} ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})"
                 cur.executemany(sql, [tuple({**r, **system}.get(c) for c in cols) for r in rows])
                 wrote += len(rows)
-        self._transaction(work)
+        self._transaction(work, tag)
         return wrote
 
-    def publish(self, sub_area: str, code: str) -> None:
+    def publish(self, sub_area: str, code: str, tag: str | None = None) -> None:
         """Drafts become PST_ACTV; what was live becomes PST_PREV. One transaction, so the renderer never sees half."""
         check_code(code)
 
@@ -127,7 +132,7 @@ class Store:
                             (PREVIOUS, *p, *ACTIVE_CODES))
                 cur.execute(f"UPDATE {t} SET EDL_SOR_CD = %s WHERE PDF_SUB_AREA_NM = %s AND EDL_SOR_CD = %s",
                             (PUBLISHED, sub_area, code))
-        self._transaction(work)
+        self._transaction(work, tag)
 
     def roll_back(self, sub_area: str) -> None:
         """Swap the live rows with the ones the last publish replaced."""

@@ -131,3 +131,25 @@ def test_a_draft_hides_the_published_rows_only_for_its_own_sub_area():
 def test_reports_using_finds_the_report_that_lists_a_sub_area():
     assert preview.reports_using("PDF_ACPTBL_CMNDL_THRSHLDS_ANL") == ["thresholds"]
     assert preview.reports_using("PDF_LOGO_PAGE_INFORMATIONAL_REPORT") == []
+
+
+def test_query_tag_is_set_for_the_transaction_and_cleared_after():
+    conn = Conn()
+    Store(conn, "DB", 1, 1).publish("SUB", "DR_MAIN", tag='{"assistant": []}')
+    statements = [e[0] for e in conn.log if e[0].split(" ")[0] in ("ALTER", "SELECT", "DELETE", "UPDATE")]
+    assert statements[0].startswith("ALTER SESSION SET QUERY_TAG") and statements[-1].startswith("ALTER SESSION UNSET QUERY_TAG")
+
+
+def test_dry_run_returns_column_names_without_fetching_rows_and_binds_values():
+    from pdfreport.assistant import dry_run
+
+    class Cur:
+        description = [("A", None), ("B", None)]
+
+        def execute(self, sql, params=()):
+            self.seen = (sql, params)
+
+    cur = Cur()
+    conn = SimpleNamespace(cursor=lambda: cur)
+    columns = dry_run.make(conn, "DB")("SELECT a, b FROM {db_name}.S.T WHERE X = '{temp_prov_tin}'")
+    assert columns == ["A", "B"] and cur.seen[0].endswith(") LIMIT 0") and cur.seen[1] == ["0"]

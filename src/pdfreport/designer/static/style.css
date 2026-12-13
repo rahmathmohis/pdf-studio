@@ -30,3 +30,5 @@ fieldset { border:1px solid var(--line); border-radius:4px; margin:8px 0; paddin
   #pages.show { display: block; } #pages .bar button { display: inline-block; }
   label.f { grid-template-columns: 1fr; gap:1px; } .msg { margin-left: 0; }
 }
+.assist { border:1px solid var(--line); border-radius:4px; padding:4px 6px; margin-bottom:8px; } .assist textarea { min-height:54px; font-family:inherit; }
+.proposal { border-top:1px dashed var(--line); margin-top:6px; padding-top:4px; } .chg { font-size:12px; margin-left:8px; word-break:break-word; }

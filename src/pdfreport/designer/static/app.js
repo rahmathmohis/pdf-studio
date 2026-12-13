@@ -1,7 +1,7 @@
 "use strict";
 // Designer page: forms built from the schema the server sends. All text goes in through textContent/value, never HTML.
 const $ = (id) => document.getElementById(id);
-const state = { overview: null, view: null, selected: null, row: null };
+const state = { overview: null, view: null, selected: null, row: null, ask: "", proposal: null };
 
 function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -41,7 +41,7 @@ async function openArea(name) {
   if (state.view && state.view.unsaved && !confirm("Unsaved edits in this draft will stay only in this session. Switch anyway?")) return;
   const v = await run(() => api("/api/open", { sub_area: name }), "");
   if (!v) return;
-  state.view = v; state.selected = null; state.row = null;
+  state.view = v; state.selected = null; state.row = null; state.proposal = null;
   say(v.from_draft ? "Opened your saved draft." : "Opened the published version as a new draft.", "ok");
   const area = state.overview.sub_areas.find((a) => a.name === name);
   const sel = $("report"); sel.replaceChildren(...area.reports.map((r) => h("option", { value: r }, r)));
@@ -53,6 +53,7 @@ const num = (v) => (v === null || v === undefined ? "" : v);
 function renderOutline() {
   const el = $("outline"); el.replaceChildren();
   const v = state.view; if (!v) return;
+  el.append(assistantBox());
   el.append(h("div", { class: "actions" },
     h("button", { class: "small", onclick: () => addRow("layout") }, "+ Row"),
     h("button", { class: "small", disabled: !state.selected, onclick: () => op("duplicate_row", { id: state.selected }, true) }, "Duplicate"),
@@ -69,6 +70,34 @@ function renderOutline() {
   if (charts.length) el.append(h("div", { class: "group" }, "Chart settings"));
   for (const r of charts) el.append(h("div", { class: "row" + (r.id === state.selected ? " on" : "") + (r.problems.length ? " bad" : ""), onclick: () => select(r.id) },
     h("span", { class: "pos" }, `p${r.page} f${r.frame} r${num(r.order)}`), h("span", { class: "txt", title: r.label }, r.label)));
+}
+const show = (v) => (v === null || v === undefined ? "(empty)" : typeof v === "string" ? v : JSON.stringify(v)).slice(0, 160);
+function assistantBox() {
+  const p = state.proposal;
+  const box = h("details", { class: "assist", open: true }, h("summary", {}, "Assistant"));
+  const input = h("textarea", { value: state.ask, placeholder: "Describe the change, e.g. \"make the Wave 2 table font size 9\"", onchange: (e) => { state.ask = e.target.value; } });
+  box.append(input, h("div", { class: "actions" }, h("button", { class: "small primary", onclick: async () => {
+    state.ask = input.value; const r = await run(() => api("/api/assist", { request: state.ask })); if (r) { state.proposal = r.proposal; renderOutline(); }
+  } }, "Propose changes")));
+  if (!p) return box;
+  const card = h("div", { class: "proposal" });
+  if (p.problems.length) card.append(h("div", { class: "msg", style: "margin-left:0" }, "Refused, nothing changed:"), ...p.problems.map((t) => h("div", { class: "msg", style: "margin-left:0" }, t)));
+  for (const t of p.unsupported) card.append(h("div", {}, "Cannot do: " + t));
+  for (const t of p.needs_input) card.append(h("div", {}, "Question: " + t));
+  for (const c of p.changes) {
+    card.append(h("div", { class: "group" }, `${c.change}: ${c.row}`));
+    if (c.change === "added") for (const [k, v] of Object.entries(c.fields)) card.append(h("div", { class: "chg" }, `${k}: `, h("b", {}, show(v))));
+    else if (c.change === "deleted") card.append(h("div", { class: "chg" }, c.summary));
+    else for (const [k, v] of Object.entries(c.fields)) card.append(h("div", { class: "chg" }, `${k}: `, h("s", {}, show(v.from)), " → ", h("b", {}, show(v.to))));
+  }
+  card.append(h("div", { class: "hint" }, `${p.model}, prompt ${p.prompt}, ${p.tokens.input + p.tokens.output} tokens, ${p.seconds}s`));
+  card.append(h("div", { class: "actions" },
+    h("button", { class: "small primary", disabled: !p.ok, onclick: async () => {
+      const r = await run(() => api("/api/assist/apply"), "Applied. Undo reverts the whole proposal."); if (r) { state.proposal = null; state.view = r; renderAll(); }
+    } }, "Approve and apply"),
+    h("button", { class: "small", onclick: async () => { await run(() => api("/api/assist/reject")); state.proposal = null; renderOutline(); } }, p.ok ? "Reject" : "Dismiss")));
+  box.append(card);
+  return box;
 }
 async function addRow(table) {
   const base = state.view.rows.find((r) => r.id === state.selected) || state.view.rows.find((r) => r.table === "layout");

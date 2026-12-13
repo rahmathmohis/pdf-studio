@@ -47,6 +47,11 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--port", default=8765, type=int)
     g.add_argument("--assets", default=Path("assets"), type=Path)
     g.add_argument("--out", default=Path("out"), type=Path)
+    e = sub.add_parser("assist-eval", help="score the AI assistant on the edit requests in eval/assistant_tasks.json")
+    e.add_argument("--env", default=".env", type=Path)
+    e.add_argument("--live", action="store_true", help="call the Cortex model (uses Snowflake credits); default is the scripted check")
+    e.add_argument("--only", help="comma-separated task ids")
+    e.add_argument("--out", default=Path("out"), type=Path)
     args = parser.parse_args(argv)
     if args.command == "doctor":
         return doctor.run(args.env)
@@ -67,6 +72,9 @@ def main(argv: list[str] | None = None) -> int:
             print("FIX    " + str(exc))
             return 1
         return 0
+    if args.command == "assist-eval":
+        from pdfreport.assistant import report as assist_report
+        return assist_report.run(args.env, args.live, set(args.only.split(",")) if args.only else None, args.out)
     if args.command == "designer":
         from pdfreport.designer import launch
         return launch.run(args.env, args.port, args.assets, args.out)

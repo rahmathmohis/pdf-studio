@@ -49,3 +49,6 @@ Legacy renderer ran unmodified on the seeded database: 22 pages, text identical 
 
 ## Phase 6 (in review)
 `pdfreport designer`: draft, preview, validate, publish and roll back through `EDL_SOR_CD`; forms instead of JSON. Proven against the live database. 82 tests. See docs/PHASE6.md.
+
+## Phase 7 (in review)
+Assistant inside the Designer: typed ops, Cortex REST (`claude-sonnet-4-5`), capped repair loop, dry-run SQL check, approve/reject, 26-request eval. Live 25/26 (tuned on the same set), scripted 26/26. 106 tests. See docs/PHASE7.md.

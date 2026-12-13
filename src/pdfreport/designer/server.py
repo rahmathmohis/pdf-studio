@@ -25,6 +25,9 @@ def make_handler(session: Session):
         "/api/discard": lambda a: session.discard(),
         "/api/preview": lambda a: {"pages": session.preview(a["report"], a["tin"])},
         "/api/overview": lambda a: session.overview(),
+        "/api/assist": lambda a: session.assist(str(a.get("request", ""))),
+        "/api/assist/apply": lambda a: session.assist_apply(),
+        "/api/assist/reject": lambda a: session.assist_reject(),
     }
 
     class Handler(BaseHTTPRequestHandler):

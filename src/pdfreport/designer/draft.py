@@ -142,6 +142,19 @@ class Draft:
                 data[c] = None            # page settings belong to the first row of a page only
         return self.add_row(e.table, data)
 
+    def batch(self, change) -> Any:
+        """Run several operations as one undo step; if any fails, none of them stays."""
+        start, before = len(self._undo), copy.deepcopy(self.entries)
+        try:
+            result = change(self)
+        except Exception:
+            self.entries = before
+            del self._undo[start:]
+            raise
+        if len(self._undo) > start:
+            del self._undo[start + 1:]          # keep only the state before the first operation
+        return result
+
     # -- undo --------------------------------------------------------------------------------------------
     def undo(self) -> bool:
         if not self._undo:
