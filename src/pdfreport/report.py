@@ -33,7 +33,7 @@ class ReportDef:
     file_name: str
     provider_sql: str
     parts: tuple[Part, ...]
-    footer: Footer
+    footer: Footer | None
 
 
 def load_report(name: str, directory: Path = REPORTS_DIR) -> ReportDef:
@@ -42,9 +42,9 @@ def load_report(name: str, directory: Path = REPORTS_DIR) -> ReportDef:
         known = sorted(p.stem for p in directory.glob("*.json"))
         raise ConfigError(f"report {name!r} not found in {directory}; known reports: {', '.join(known) or 'none'}")
     raw = json.loads(path.read_text(encoding="utf-8"))
-    f = raw["footer"]
+    f = raw.get("footer")
     footer = Footer(f["text"], float(f["x"]), float(f["y"]), f["font_name"], float(f["font_size"]), f["color"],
-                    frozenset(int(i) for i in f.get("skip_pages", [])))
+                    frozenset(int(i) for i in f.get("skip_pages", []))) if f else None
     parts = tuple(Part(p["sub_area"], p["per"]) for p in raw["parts"])
     return ReportDef(raw["name"], raw["file_name"], raw["provider_sql"], parts, footer)
 

@@ -27,8 +27,7 @@ Resume point for a new session. Keep this current: done, next, open questions.
 - The runtime currently uses `ACCOUNTADMIN`. A least-privilege role (read on the source schema, write on the two STG tables) is a later improvement.
 
 ## Next
-1. Phase 1 baseline: run the vendored legacy renderer with stubs, to separate data problems from rebuild problems.
-2. Phase 4 rebuild, one page type at a time, each passing `compare`.
+1. Phase 5 harden: tests, README, one-command run, docs/METADATA_GUIDE.md, seed for thresholds and informational data, least-privilege role.
 
 ## Environment notes
 - Use `rebuild/.venv/Scripts/python.exe`. The system Python lacks matplotlib; `python -I` drops user site-packages.
@@ -41,3 +40,6 @@ Resume point for a new session. Keep this current: done, next, open questions.
 
 ## Phase 1 (done, awaiting review)
 Legacy renderer ran unmodified on the seeded database: 22 pages, text identical on all pages, pixel diff 0% on 7 pages and 0.27-1.75% on the chart pages. Details in docs/BASELINE.md. Loader fixed for empty cells and file escapes.
+
+## Phase 4 (done, awaiting review)
+`pdfreport render` and `pdfreport compare` exist. `compare` PASSES all 22 pages of the reference provider (max 0.45% differing pixels, page 6). matplotlib is pinned to 3.10.7 because 3.11's text layout differs from the reference. See docs/PHASE4.md. 59 offline tests pass.

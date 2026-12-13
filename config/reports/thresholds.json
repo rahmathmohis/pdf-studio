@@ -1,0 +1,7 @@
+{
+  "name": "thresholds",
+  "title": "Acceptable and Commendable Thresholds",
+  "file_name": "CVBCEXG_Episodes_of_Care_Acceptable_and_Commendable_Thresholds.pdf",
+  "provider_sql": "SELECT DISTINCT PRNCPL_ACCTBL_PROV_NM, CNTRCT_ID, CNTRCT_NM, CNTRCT_SHRT_NM, TO_CHAR(MSRMNT_PRD_STRT_DT), CAST(CNTRCT_SQNC_NBR AS INT) FROM {db_name}.CRCA_ANTM_DX.VB_DX_PROV_ORG_CNTRCT_SMRY_QTRLY WHERE PRNCPL_ACCTBL_PROV_TIN = '{temp_prov_tin}' AND UPPER(EPSD_INFRMTNL_IND) = 'N' ORDER BY CNTRCT_ID",
+  "parts": [{"sub_area": "PDF_ACPTBL_CMNDL_THRSHLDS_ANL", "per": "provider"}]
+}

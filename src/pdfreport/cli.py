@@ -29,6 +29,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--tin", required=True, help="9-digit provider TIN")
     r.add_argument("--out", default=Path("out/render"), type=Path, help="output folder")
     r.add_argument("--assets", default=Path("assets"), type=Path, help="folder with Fonts/ and Images/")
+    f = sub.add_parser("assets", help="copy the font files the reports need into assets/Fonts")
+    f.add_argument("--dest", default=Path("assets/Fonts"), type=Path)
     c = sub.add_parser("compare", help="compare a rendered PDF with the reference PDF")
     c.add_argument("--candidate", type=Path, required=True, help="the PDF to judge")
     c.add_argument("--reference", type=Path, required=True, help="the reference PDF")
@@ -44,6 +46,15 @@ def main(argv: list[str] | None = None) -> int:
         return setup.seed(args.env, args.spec, args.dry_run)
     if args.command == "render":
         return report.run(args.env, args.report, args.tin, args.out, args.assets)
+    if args.command == "assets":
+        from pdfreport import assets
+        from pdfreport.errors import ConfigError
+        try:
+            print("ok     fonts in place: " + ", ".join(assets.fetch_fonts(args.dest)))
+        except ConfigError as exc:
+            print("FIX    " + str(exc))
+            return 1
+        return 0
     if args.command == "compare":
         from pdfreport.compare.run import compare
         return 0 if compare(args.candidate, args.reference, args.out) else 1

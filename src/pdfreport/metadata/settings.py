@@ -64,6 +64,7 @@ class PageNumber:
     color: str
     y: float
     x: float | None
+    bold_numbers: bool = False
 
 
 @dataclass(frozen=True)
@@ -144,7 +145,8 @@ def read_settings(rows: Sequence[Raw]) -> PdfSettings:
                                  font_name=numbering.get("font_name", "calibri"),
                                  font_size=float(numbering.get("font_size", 9)),
                                  color=numbering.get("text_color", "#000000"), y=float(numbering.get("y_pos", 20)),
-                                 x=float(numbering["x_pos"]) if numbering.get("x_pos") is not None else None)
+                                 x=float(numbering["x_pos"]) if numbering.get("x_pos") is not None else None,
+                                 bold_numbers=bool(numbering.get("bold_numbers", False)))
     texts, lines, logos = [], [], []
     for raw in rows:
         if cfg := _cell(raw, "HDR_TXT_CNFG"):

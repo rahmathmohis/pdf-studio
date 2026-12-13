@@ -23,7 +23,7 @@ def build(row: LayoutRow, ctx: Context, width: float, result: Result | None) -> 
               (("border", "box_border_color", "BX_BRDR_CLR"), ("back", "box_background", "BX_BG_CLR"),
                ("text", "text_color", "TXT_CLR"))}
     style = paragraph_style("box_text", fontName=row.need("font_name"), fontSize=size, leading=size * 1.2,
-                            alignment=TA_CENTER if row.need("align") == "CENTER" else TA_LEFT,
+                            alignment=TA_CENTER if row.align == "CENTER" else TA_LEFT,
                             spaceBefore=0, spaceAfter=0, textColor=colors["text"])
     box_width = float(row.element_height) if row.element_height else width
     left = float(row.element_width) if row.element_width else 0.0

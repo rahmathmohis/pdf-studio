@@ -12,13 +12,15 @@ from pdfreport.errors import RowError
 from pdfreport.layout.frames import Placed, place_frames
 from pdfreport.layout.frames_draw import BorderFrame, draw_borders, draw_header
 from pdfreport.metadata.rows import LayoutRow, parse_layout_row
-from pdfreport.metadata.settings import PageCfg, PdfSettings, read_settings
+from pdfreport.metadata.settings import PageCfg, PageNumber, PdfSettings, read_settings
 
 OVERFLOW_WIDTH = 545.0
 
 
 @dataclass
 class PartLayout:
+    key: str = ""
+    page_number: PageNumber | None = None     # this part numbers its own pages when set
     templates: list[PageTemplate] = field(default_factory=list)
     story: list = field(default_factory=list)
     pages: int = 0
@@ -78,8 +80,10 @@ def layout_part(ctx: Context, sub_area: str, key: str, settings_rows=None) -> Pa
     images_dir: Path = ctx.images_dir
     texts = [(t, ctx.runner.run(t.sql, what=f"header text of {sub_area}").first) for t in settings.header_texts]
     texts = [(t, "" if v is None else str(v)) for t, v in texts]
-    header = lambda canvas, doc: draw_header(canvas, texts, settings.header_lines, settings.header_logo, images_dir)
-    part = PartLayout()
+    def header(canvas, doc):
+        canvas._part_key = key          # lets the footer pass know which part a page belongs to
+        draw_header(canvas, texts, settings.header_lines, settings.header_logo, images_dir)
+    part = PartLayout(key=key, page_number=settings.page_number)
     for index, page in enumerate(settings.pages):
         page_rows = [r for r in rows if r.page_sub_area == page.name]
         if not page_rows:

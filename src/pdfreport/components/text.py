@@ -20,6 +20,6 @@ def build(row: LayoutRow, ctx: Context, width: float, result: Result | None) -> 
     size = float(row.need("font_size"))
     style = paragraph_style(
         "text", fontName=row.need("font_name"), fontSize=size, leading=size * 1.2, spaceBefore=0, spaceAfter=0,
-        alignment=TA_CENTER if row.need("align").upper() == "CENTER" else TA_LEFT,
+        alignment=TA_CENTER if row.align.upper() == "CENTER" else TA_LEFT,
         leftIndent=row.left_pad or 0, rightIndent=row.right_pad or 0)
     return [Paragraph(escape_amp(first_cell_text(result)), style)]
