@@ -19,7 +19,8 @@ HIST = "VB_DX_PROV_CNTCT_RSK_ADJSTD_CST_HIST_QTRLY"
 CNFG = "VB_DX_EOC_CNFG_QTRLY"
 EOC = "VB_DX_PROV_ORG_EOC_SMRY_QTRLY"
 AUDIT = "EOC_AUDT_DT_QTRLY"
-TABLES = (LVL, SMRY, CARE, MSR, MSR_META, CARE_META, RX, HIST, CNFG, EOC, AUDIT)
+THRSHLDS = "VB_DX_ACPTBL_CMNDL_THRSHLDS_ANL"
+TABLES = (LVL, SMRY, CARE, MSR, MSR_META, CARE_META, RX, HIST, CNFG, EOC, AUDIT, THRSHLDS)
 
 
 def build(spec: Spec) -> dict[str, list[dict]]:
@@ -60,6 +61,7 @@ def _one(spec: Spec) -> dict[str, list[dict]]:
         out[CARE_META] += small.category_metadata(c, p)
         out[RX] += small.drugs(c, p)
         out[HIST] += small.history(c, p)
+        out[THRSHLDS] += small.thresholds(c, p)
     out[CNFG] += small.eligibility(p)
     out[EOC] += small.stop_loss(p)
     if spec.population.audit_row:

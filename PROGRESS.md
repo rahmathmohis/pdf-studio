@@ -43,3 +43,6 @@ Legacy renderer ran unmodified on the seeded database: 22 pages, text identical 
 
 ## Phase 4 (done, awaiting review)
 `pdfreport render` and `pdfreport compare` exist. `compare` PASSES all 22 pages of the reference provider (max 0.45% differing pixels, page 6). matplotlib is pinned to 3.10.7 because 3.11's text layout differs from the reference. See docs/PHASE4.md. 59 offline tests pass.
+
+## Phase 5 (in review)
+`pdfreport all`, README, docs/METADATA_GUIDE.md, threshold seed rows, 62 tests. Compare still PASS 22/22. Open items in docs/PHASE5.md.

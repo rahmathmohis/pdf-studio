@@ -35,6 +35,13 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--candidate", type=Path, required=True, help="the PDF to judge")
     c.add_argument("--reference", type=Path, required=True, help="the reference PDF")
     c.add_argument("--out", default=Path("out/compare"), type=Path, help="where the side-by-side and diff images go")
+    a = sub.add_parser("all", help="init, load-metadata, seed, assets, render and compare in one go")
+    a.add_argument("--env", default=".env", type=Path)
+    a.add_argument("--tin", default="352528741", help="provider TIN to render (default: the reference provider)")
+    a.add_argument("--report", default="interim")
+    a.add_argument("--reference", type=Path, required=True, help="the reference PDF to compare with")
+    a.add_argument("--out", default=Path("out"), type=Path)
+    a.add_argument("--assets", default=Path("assets"), type=Path)
     args = parser.parse_args(argv)
     if args.command == "doctor":
         return doctor.run(args.env)
@@ -55,6 +62,9 @@ def main(argv: list[str] | None = None) -> int:
             print("FIX    " + str(exc))
             return 1
         return 0
+    if args.command == "all":
+        from pdfreport import pipeline
+        return pipeline.run(args.env, args.tin, args.report, args.reference, args.out, args.assets)
     if args.command == "compare":
         from pdfreport.compare.run import compare
         return 0 if compare(args.candidate, args.reference, args.out) else 1

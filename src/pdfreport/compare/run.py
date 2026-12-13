@@ -14,6 +14,10 @@ MAX_DIFFERING_PIXELS = 0.005       # 0.5% of the page
 def compare(candidate: Path, reference: Path, out_dir: Path, exclusions: dict[int, list[tuple]] | None = None) -> bool:
     """Print one line per page and the verdict; True only when every criterion passes on every page."""
     exclusions = exclusions or {}
+    for label, path in (("candidate", candidate), ("reference", reference)):
+        if not Path(path).is_file():
+            print(f"FIX    {label} PDF not found: {path}")
+            return False
     cand, ref = pymupdf.open(candidate), pymupdf.open(reference)
     document, pages = compare_structure(cand, ref)
     ok = not document

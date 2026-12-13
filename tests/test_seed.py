@@ -105,3 +105,12 @@ def test_unknown_field_is_reported_with_its_place(tmp_path):
     f.write_text('[provider]\ntin = "1"\nbogus = 2\n', encoding="utf-8")
     with pytest.raises(ConfigError, match="provider: unknown field"):
         spec.load(f)
+
+
+def test_every_contract_gets_one_threshold_row():
+    from pdfreport.seed import build, spec
+    from pathlib import Path
+    sp = spec.load(Path(__file__).resolve().parents[1] / "data" / "seed" / "reference.toml")
+    rows = build.build(sp)[build.THRSHLDS]
+    assert len(rows) == len(sp.contracts)
+    assert all(r["ACPTBL_THRSHLD_AMT"] and r["EPSD_WAVE_NBR"] == 1 for r in rows)

@@ -83,3 +83,12 @@ def stop_loss(p: Provider) -> list[dict]:
 
 def audit_date(p: Provider) -> list[dict]:
     return [{"RPT_DT": p.report_date, "RPT_YEAR": p.report_date.year, "LOAD_DTM": p.load_dtm}]
+
+
+def thresholds(c: Contract, p: Provider) -> list[dict]:
+    """One wave-1 row per contract for the "Acceptable and Commendable Thresholds" report."""
+    return [{"MSRMNT_PRD_STRT_DT": p.measure_start, "MSRMNT_PRD_END_DT": p.measure_end,
+             "CYR_VAL_TXT": str(p.measure_start.year), "CNTRCT_ID": c.id, "CNTRCT_NM": c.name,
+             "CNTRCT_SHRT_NM": c.short, "EPSD_WAVE_NBR": 1, "ACPTBL_THRSHLD_AMT": c.acptbl,
+             "CMNDBL_THRSHLD_AMT": c.cmndbl, "GAIN_SHR_LMT_AMT": c.gain_limit or 0, "PAYER_NM": p.payer,
+             "LOAD_DTM": p.load_dtm}]

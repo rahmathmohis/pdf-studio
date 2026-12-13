@@ -30,3 +30,9 @@ def test_a_two_point_shift_fails_the_span_check(tmp_path):
 def test_a_different_font_size_fails(tmp_path):
     _pdf(tmp_path / "a.pdf", "Hello", size=12), _pdf(tmp_path / "b.pdf", "Hello", size=13)
     assert not compare(tmp_path / "a.pdf", tmp_path / "b.pdf", tmp_path / "out")
+
+
+def test_compare_reports_a_missing_file_instead_of_crashing(tmp_path, capsys):
+    from pdfreport.compare.run import compare
+    assert compare(tmp_path / "a.pdf", tmp_path / "b.pdf", tmp_path) is False
+    assert "not found" in capsys.readouterr().out
