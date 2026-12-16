@@ -1,6 +1,6 @@
 // Data-driven table rules (TBL_STYL_DYNMC): style cells by value, style rows by text, or format numbers.
 import { h } from "../../ui/dom.js";
-import { field } from "./controls.js";
+import { field, jsonEditor } from "./controls.js";
 
 const MODES = [["none", "No data-driven rules"], ["flag", "Off (flag Y)"], ["cell", "Style cells by value"], ["row", "Style rows by text"], ["format", "Format numbers"]];
 
@@ -31,5 +31,5 @@ export function rulesForm(value, save, redraw) {
       remove(i))));
     parts.push(add({ condition_column: 0, condition_value: "", row_range: "", style: "" }));
   }
-  return h("div", {}, ...parts);
+  return h("div", {}, ...parts, jsonEditor(value, (v) => save(v)));
 }

@@ -12,6 +12,6 @@ const lum = (hex) => {
 const ratio = (a, b) => { const [x, y] = [lum(tok(a)), lum(tok(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 const PAIRS = [["ink", "surface-1"], ["ink-2", "surface-1"], ["ink-3", "surface-1"], ["ink-3", "surface-2"], ["ink-2", "surface-0"], ["ink-3", "surface-0"],
-  ["ok", "ok-bg"], ["warn", "warn-bg"], ["bad", "bad-bg"], ["info", "info-bg"], ["accent", "accent-bg"], ["accent", "surface-1"], ["bad", "surface-1"], ["ok", "surface-1"]];
+  ["ok", "ok-bg"], ["warn", "warn-bg"], ["bad", "bad-bg"], ["info", "info-bg"], ["accent-ink", "accent-bg"], ["accent-ink", "surface-1"], ["accent", "surface-1"], ["ink", "accent-bg"], ["ink-2", "surface-2"], ["nav-ink", "nav-bg"], ["nav-dim", "nav-bg"], ["warn", "surface-1"], ["bad", "surface-1"], ["ok", "surface-1"]];
 for (const [fg, bg] of PAIRS) test(`${fg} on ${bg} is at least 4.5:1`, () => assert.ok(ratio(fg, bg) >= 4.5, ratio(fg, bg).toFixed(2)));
 test("white on the accent button is at least 4.5:1", () => assert.ok(ratio("surface-1", "accent") >= 4.5));

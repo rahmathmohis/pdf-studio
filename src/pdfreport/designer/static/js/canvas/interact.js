@@ -12,6 +12,12 @@ export const resizeColumns = (type) => RESIZABLE[baseType(type)] || null;
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const round = (v, step) => Math.round(v / step) * step;
 
+/** Snap a page-space value to the nearest grid step (0 = free). */
+export const gridSnap = (v, step) => (step > 0 ? round(v, step) : v);
+
+/** Move a free-position header/logo value by one arrow-key tick (1 pt, or .1 with `fine`). */
+export const nudge = (v, dir, fine = false) => +(v + (dir > 0 ? 1 : -1) * (fine ? 0.1 : 1)).toFixed(1);
+
 /** New size in points after dragging `deltaPx` on a page shown at `pxPerPt`. Whole points, or tenths with `fine`. */
 export function dragSize(startPt, deltaPx, pxPerPt, fine = false) {
   const step = fine ? 0.1 : 1;

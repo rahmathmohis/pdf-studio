@@ -1,7 +1,7 @@
 // Run with: node --test tests/js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { baseType, clamp, dragSize, hit, orderBetween, planMove, neighbour, resizeColumns } from "../../src/pdfreport/designer/static/js/canvas/interact.js";
+import { baseType, clamp, dragSize, gridSnap, hit, nudge, orderBetween, planMove, neighbour, resizeColumns } from "../../src/pdfreport/designer/static/js/canvas/interact.js";
 import { createStore, initialState, primary } from "../../src/pdfreport/designer/static/js/core/store.js";
 
 test("base type drops the optional suffix and only spacers and pictures resize", () => {
@@ -10,6 +10,18 @@ test("base type drops the optional suffix and only spacers and pictures resize",
   assert.equal(resizeColumns("table"), null);
 });
 test("clamp bounds", () => { assert.equal(clamp(5, 1, 3), 3); assert.equal(clamp(-1, 1, 3), 1); });
+test("grid snap snaps to the nearest step and is free at step 0", () => {
+  assert.equal(gridSnap(47, 10), 50);
+  assert.equal(gridSnap(47.4, 10), 50);
+  assert.equal(gridSnap(42, 10), 40);
+  assert.equal(gridSnap(42, 0), 42);
+});
+test("nudge moves one point per tick and tenths with fine", () => {
+  assert.equal(nudge(10, 1), 11);
+  assert.equal(nudge(10, -1), 9);
+  assert.equal(nudge(10, 1, true), 10.1);
+  assert.equal(nudge(10.1, -1, true), 10);
+});
 test("drag size follows the pointer and never goes below 0", () => {
   assert.ok(dragSize(20, 10, 2) > 20);
   assert.equal(dragSize(5, -1000, 2), 0);

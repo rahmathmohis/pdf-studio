@@ -75,17 +75,17 @@ class Contract:
     name: str
     short: str
     seq: int
-    cmndbl: float
-    acptbl: float
     total_episodes: int
     valid: int
-    cost: float
-    band: str
-    gate: str
-    history: tuple[float, float]
+    cost: float                # total spend of the reporting provider's included episodes (not risk adjusted)
     base_episodes: int
-    base_cost: float
+    base_cost: float           # total spend of every included episode of the contract (not risk adjusted)
     provider_avgs: tuple[float, ...]
+    cmndbl: float | None = None           # thresholds, band, gate and history are absent in informational contracts
+    acptbl: float | None = None
+    band: str | None = None
+    gate: str | None = None
+    history: tuple[float, float] | None = None
     share_type: str | None = None
     share_amount: float = 0
     share_percent: float | None = None
@@ -97,6 +97,15 @@ class Contract:
     drugs: tuple[tuple[str, int], ...] = ()
     metrics: tuple[Metric, ...] = ()
     categories: tuple[Category, ...] = ()
+    informational: bool = False           # EPSD_INFRMTNL_IND = 'Y' everywhere; no thresholds, gain share or history
+    adj_cost: float | None = None         # total risk-adjusted spend of the provider's included episodes (default: cost)
+    base_adj_cost: float | None = None    # total risk-adjusted spend of the provider base (default: base_cost)
+    base_rsk_fctr: float | None = None    # average risk factor of the provider base (default 1)
+    care_min_episodes: int = 1            # care-category peers are the ones with the most episodes (informational)
+
+    @property
+    def ind(self) -> str:
+        return "Y" if self.informational else "N"
 
 
 @dataclass(frozen=True)
@@ -134,7 +143,7 @@ def load(path: Path) -> Spec:
         where = f"contract {c.get('key', '?')}"
         c = dict(c)
         c["provider_avgs"] = _avgs(c.get("provider_avgs", []), path.parent, where)
-        c["history"] = tuple(c["history"])
+        c["history"] = tuple(c["history"]) if "history" in c else None
         c["bin_edges"] = tuple(c.get("bin_edges", ()))
         c["bin_counts"] = tuple(c.get("bin_counts", ()))
         c["drugs"] = tuple((n, a) for n, a in c.get("drugs", ()))
@@ -142,5 +151,10 @@ def load(path: Path) -> Spec:
                              for m in c.get("metrics", ()))
         c["categories"] = tuple(_build(Category, {**k, "q": tuple(k["q"])}, f"{where}, category {k.get('code', '?')}")
                                 for k in c.get("categories", ()))
-        contracts.append(_build(Contract, c, where))
+        built = _build(Contract, c, where)
+        if not built.informational:
+            absent = [n for n in ("cmndbl", "acptbl", "band", "gate", "history") if getattr(built, n) is None]
+            if absent:
+                raise ConfigError(f"{where}: missing field(s) {absent}")
+        contracts.append(built)
     return Spec(provider, tuple(contracts), _build(Population, raw.get("population", {}), "population"))

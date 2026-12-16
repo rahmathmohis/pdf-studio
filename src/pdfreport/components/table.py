@@ -10,7 +10,7 @@ from pdfreport.charts.registry import CHARTS
 from pdfreport.components import table_dynamic as dynamic
 from pdfreport.components.common import escape_amp
 from pdfreport.components.context import Context
-from pdfreport.components.images import chart_spec, jpeg
+from pdfreport.components.images import chart_spec, jpeg, render_noted
 from pdfreport.components.table_style import cell_style, parse_table_style
 from pdfreport.data.access import Result
 from pdfreport.errors import RowError
@@ -53,10 +53,36 @@ def _chart_cell(row: LayoutRow, ctx: Context, params: dict, first: str, second: 
     width, height = float(params["img_cell_width"]), float(params["img_cell_height"])
     spec = chart_spec(row, ctx, (int(params["page_nmbr"]), int(params["frame_no"]), params["row_ordr"]),
                       params["IMG_QUERY"], params.get("IMG_SECONDARY_QUERY") or "", width, height, (first, second), params)
-    png = CHARTS["hrzntl_graph"](spec)
+    png, found = render_noted(CHARTS["hrzntl_graph"], spec, ctx)
     if png is None:
         return Paragraph("Metadata Missing", style)
-    return Image(io.BytesIO(jpeg(png)), width=width, height=height)
+    image = Image(io.BytesIO(jpeg(png)), width=width, height=height)
+    image.chart_parts = found
+    return image
+
+
+def _table_data(row: LayoutRow, result: Result) -> list[list[str]]:
+    """Header row (if any) followed by the data rows; 'No content available' when the query returned nothing."""
+    data = _data(result)
+    headers = literal_cell(row.header_list, row.where, "HDR_LST") if row.header_list.strip() else None
+    if headers:
+        headers = list(headers)
+        if data and len(headers) < len(data[0]):
+            headers = [""] + headers
+        return [headers] + data
+    return data or [["No content available"]]
+
+
+def prefetch_cells(row: LayoutRow, ctx: Context, result: Result) -> None:
+    """Start the chart-cell queries of a table now, so the cells find their answers ready."""
+    charts = _chart_columns(row)
+    if not charts:
+        return
+    for line in _table_data(row, result):
+        extra = {"clm_data_1": line[0] if line else ""}
+        for params in charts.values():
+            ctx.runner.prefetch(params.get("IMG_QUERY") or "", extra)
+            ctx.runner.prefetch(params.get("IMG_SECONDARY_QUERY") or "", extra)
 
 
 def _text_cell(text: str, style, r: int, c: int):
@@ -72,15 +98,7 @@ def _text_cell(text: str, style, r: int, c: int):
 def build(row: LayoutRow, ctx: Context, width: float, result: Result | None) -> list:
     if result is None:
         raise RowError(f"{row.where}: a table needs a query in column QRY_TXT")
-    data = _data(result)
-    headers = literal_cell(row.header_list, row.where, "HDR_LST") if row.header_list.strip() else None
-    if headers:
-        headers = list(headers)
-        if data and len(headers) < len(data[0]):
-            headers = [""] + headers
-        table = [headers] + data
-    else:
-        table = data or [["No content available"]]
+    table = _table_data(row, result)
     commands = parse_table_style(row.table_style, row.where)
     config = dynamic.load(row.dynamic_style, row.where)
     commands += dynamic.row_rule_styles(config, table)

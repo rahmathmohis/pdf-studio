@@ -36,6 +36,7 @@ class HeaderText:
     x: float
     y_from_top: float
     align: str
+    except_pages: tuple[int, ...] = ()      # PAGE_NMBR values of the pages that do not show this header text
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,7 @@ class HeaderLine:
     y_from_top: float
     x_start: float
     x_end: float
+    except_pages: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,7 @@ class HeaderLogo:
     y_from_top: float
     width: float
     height: float
+    except_pages: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -98,19 +101,29 @@ class PdfSettings:
     pages: tuple[PageCfg, ...]
 
 
+def _except_pages(cfg: Raw, raw: Raw, column: str) -> tuple[int, ...]:
+    """`except_pages`: the pages (PAGE_NMBR) of the part that leave this header item out; a part's header shows on every page otherwise."""
+    value = cfg.get("except_pages") or []
+    try:
+        return tuple(int(float(p)) for p in value)
+    except (TypeError, ValueError):
+        raise RowError(f"{_where(raw)}: column {column} key 'except_pages' must be a list of page numbers, found {value!r}") from None
+
+
 def _header_text(cfg: Raw, raw: Raw) -> HeaderText:
     col = "HDR_TXT_CNFG"
     return HeaderText(sql=str(_need(cfg, "text", raw, col)), font_name=str(_need(cfg, "font_name", raw, col)),
                       font_size=float(_need(cfg, "font_size", raw, col)),
                       color=str(_need(cfg, "text_color", raw, col)), x=float(_need(cfg, "x_pos", raw, col)),
-                      y_from_top=float(_need(cfg, "y_pos", raw, col)), align=str(cfg.get("align", "left")).lower())
+                      y_from_top=float(_need(cfg, "y_pos", raw, col)), align=str(cfg.get("align", "left")).lower(),
+                      except_pages=_except_pages(cfg, raw, col))
 
 
 def _header_line(cfg: Raw, raw: Raw) -> HeaderLine:
     col = "HDR_LINE_CNFG"
     return HeaderLine(color=str(_need(cfg, "color", raw, col)), thickness=float(_need(cfg, "thickness", raw, col)),
                       y_from_top=float(_need(cfg, "y_pos", raw, col)), x_start=float(_need(cfg, "x_start", raw, col)),
-                      x_end=float(_need(cfg, "x_end", raw, col)))
+                      x_end=float(_need(cfg, "x_end", raw, col)), except_pages=_except_pages(cfg, raw, col))
 
 
 def _frame(cfg: Raw) -> FrameCfg:
@@ -156,7 +169,8 @@ def read_settings(rows: Sequence[Raw]) -> PdfSettings:
         if cfg := _cell(raw, "HDR_LOGO_CNFG"):
             logos.append(HeaderLogo(image=str(_need(cfg, "header_image", raw, "HDR_LOGO_CNFG")),
                                     x=float(cfg.get("x_pos", 40)), y_from_top=float(cfg.get("y_pos", 970)),
-                                    width=float(cfg.get("width", 90)), height=float(cfg.get("height", 30))))
+                                    width=float(cfg.get("width", 90)), height=float(cfg.get("height", 30)),
+                                    except_pages=_except_pages(cfg, raw, "HDR_LOGO_CNFG")))
     if len(logos) > 1:
         raise RowError(f"{first.get('PDF_SUB_AREA_NM')}: column HDR_LOGO_CNFG is set on {len(logos)} rows; only one logo is supported")
     by_page: dict[str, list[Raw]] = {}

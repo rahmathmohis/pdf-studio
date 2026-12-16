@@ -44,7 +44,7 @@ def test_missing_required_reports_column(tmp_path):
 
 def test_ddl_script_only_creates_and_has_no_policy_or_legacy_db():
     stmts = script.statements(ROOT / "sql/ddl.sql", "X_DB")
-    assert len(stmts) == 17 and all(s.startswith("CREATE ") for s in stmts)
+    assert len(stmts) == 18 and all(s.startswith("CREATE ") for s in stmts)
     assert not any("ROW ACCESS" in s or "D01_" in s for s in stmts)
 
 

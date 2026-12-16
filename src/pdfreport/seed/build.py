@@ -5,7 +5,7 @@ import random
 
 from pdfreport.errors import ConfigError
 
-from pdfreport.seed import care, population, small
+from pdfreport.seed import care, care_flex, population, small
 from pdfreport.seed.spec import Spec
 
 LVL = "VB_DX_MBR_EPSD_LVL_DTL_QTRLY"
@@ -53,15 +53,16 @@ def _one(spec: Spec) -> dict[str, list[dict]]:
                       "RUN_PRD_END_DT": p.run_end, "RPT_MNTH_TXT": p.report_month, "CNTRCT_ID": c.id,
                       "CNTRCT_SHRT_NM": c.short, "CNTRCT_NM": c.name, "LOAD_DTM": p.load_dtm}
             try:
-                out[CARE] += care.build(c, p, built, common, rng)
+                out[CARE] += (care_flex if c.informational else care).build(c, p, built, common, rng)
             except ConfigError as exc:
                 raise ConfigError(f"contract {c.key}: {exc}") from None
         out[MSR] += small.measures(c, p)
         out[MSR_META] += small.metric_metadata(c, p)
         out[CARE_META] += small.category_metadata(c, p)
         out[RX] += small.drugs(c, p)
-        out[HIST] += small.history(c, p)
-        out[THRSHLDS] += small.thresholds(c, p)
+        if not c.informational:                       # informational contracts have no history chart or thresholds
+            out[HIST] += small.history(c, p)
+            out[THRSHLDS] += small.thresholds(c, p)
     out[CNFG] += small.eligibility(p)
     out[EOC] += small.stop_loss(p)
     if spec.population.audit_row:

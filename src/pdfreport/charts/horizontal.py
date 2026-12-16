@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-from pdfreport.charts import params
+from pdfreport.charts import params, parts
 from pdfreport.charts.spec import ChartSpec
 from pdfreport.charts.text import font_for
 from pdfreport.errors import RowError
@@ -110,7 +110,7 @@ def _settings(spec: ChartSpec, average: bool) -> Settings:
         decimals=2 if average else ctl.get("decimal_places", 0),
         axis_ha=ctl.get("axis_lbl_ha", "center"), label_gap=ctl.get("val_lbl_gap", 1) / 100,
         label_min=cell["lbl_min_pct"] / 100, label_out=cell["lbl_out_gap"] / 100, label_in=cell["lbl_in_gap"] / 100,
-        average=average, cost_page=spec.sub_area.lower() in CONTRACT_PAGES and spec.page_sub_area.lower() in COST_PAGES)
+        average=average, cost_page=bool(ctl.get("quartile_lt")) or (spec.sub_area.lower() in CONTRACT_PAGES and spec.page_sub_area.lower() in COST_PAGES))
 
 
 def _floats(spec: ChartSpec, what: str, row, allow_none: bool = False) -> list[float | None]:
@@ -258,6 +258,7 @@ def _draw(s: Settings, bars: list[float], percentiles: list[float], labels: list
     canvas = FigureCanvasAgg(fig)
     _place_labels(ax, canvas, pending, symbols, scale, s)
     buf = io.BytesIO()
+    parts.note(fig, 85)
     canvas.print_figure(buf, format="png", dpi=85, facecolor=fig.get_facecolor())
     return buf.getvalue()
 

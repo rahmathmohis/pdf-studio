@@ -10,12 +10,12 @@ from pdfreport.designer.session import Session
 from pdfreport.errors import ConfigError
 
 
-def run(env: Path, port: int, assets: Path, out: Path, open_browser: bool = True) -> int:
+def run(env: Path, port: int, open_browser: bool = True) -> int:
     try:
         settings = load_snowflake(env)
         if not settings.database:
             raise ConfigError("Set SNOWFLAKE_DATABASE in .env")
-        session = Session(settings, assets, out)
+        session = Session(settings)
         session.store().sub_areas()               # fail now, with a clear message, if Snowflake cannot be reached
     except Exception as exc:
         print("FIX    " + str(exc))

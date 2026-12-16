@@ -1,6 +1,7 @@
 """Reads the two metadata tables. Only PST_ACTV and NA rows are visible to the renderer."""
 from __future__ import annotations
 
+import threading
 from typing import Any, Mapping, Protocol, Sequence
 
 from pdfreport.config import IDENT
@@ -14,6 +15,7 @@ Row = Mapping[str, Any]
 
 class Repository(Protocol):
     def layout(self, sub_area: str) -> list[Row]: ...
+    def templates(self) -> dict[str, list[Row]]: ...
     def chart(self, sub_area: str, page_sub_area: str, page: int, frame: int, order: Any) -> Row | None: ...
 
 
@@ -31,12 +33,26 @@ LAYOUT_KEY = ("PDF_SUB_AREA_NM", "PAGE_SUB_AREA_NM", "PAGE_NMBR", "FRM_NUM", "RO
 
 
 class SnowflakeRepository:
-    """Needs a connection opened with paramstyle="qmark"."""
+    """Needs a connection opened with paramstyle="qmark".
+
+    Each table is read once per sub-area (two queries for a whole report) and answered from memory afterwards.
+    Call `refresh()` to see rows published after this repository was created.
+    """
 
     def __init__(self, conn, db_name: str):
         if not IDENT.match(db_name):
             raise ConfigError("database name is not a valid identifier")
         self._conn, self._db = conn, db_name
+        self._layout: dict[str, list[dict[str, Any]]] = {}
+        self._chart: dict[str, dict[tuple, dict[str, Any]]] = {}
+        self._templates: dict[str, list[Row]] | None = None
+        self._lock = threading.Lock()
+
+    def refresh(self) -> None:
+        with self._lock:
+            self._templates = None
+            self._layout.clear()
+            self._chart.clear()
 
     def _select(self, table: str, where: str, params: tuple) -> list[dict[str, Any]]:
         cur = self._conn.cursor()
@@ -47,16 +63,34 @@ class SnowflakeRepository:
         return [dict(zip(names, r)) for r in cur.fetchall()]
 
     def layout(self, sub_area: str) -> list[Row]:
-        rows = _prefer_active(self._select(LAYOUT_TABLE, "PDF_SUB_AREA_NM = ?", (sub_area,)), LAYOUT_KEY)
+        with self._lock:
+            if sub_area not in self._layout:
+                rows = _prefer_active(self._select(LAYOUT_TABLE, "PDF_SUB_AREA_NM = ?", (sub_area,)), LAYOUT_KEY)
+                self._layout[sub_area] = sorted(rows, key=lambda r: (r["PAGE_NMBR"], r["FRM_NUM"], r["ROW_ORDR"]))
+            rows = self._layout[sub_area]
         if not rows:
             raise RowError(f"{sub_area}: no active rows in {LAYOUT_TABLE} (EDL_SOR_CD PST_ACTV or NA)")
-        return sorted(rows, key=lambda r: (r["PAGE_NMBR"], r["FRM_NUM"], r["ROW_ORDR"]))
+        return list(rows)
+
+    def templates(self) -> dict[str, list[Row]]:
+        """Rows of every report template (sub-areas starting RPT_), by sub-area."""
+        with self._lock:
+            if self._templates is None:
+                rows = _prefer_active(self._select(LAYOUT_TABLE, "STARTSWITH(PDF_SUB_AREA_NM, ?)", ("RPT_",)), LAYOUT_KEY)
+                grouped: dict[str, list[Row]] = {}
+                for r in sorted(rows, key=lambda r: (r["PDF_SUB_AREA_NM"], r["ROW_ORDR"])):
+                    grouped.setdefault(r["PDF_SUB_AREA_NM"], []).append(r)
+                self._templates = grouped
+            return {k: list(v) for k, v in self._templates.items()}
 
     def chart(self, sub_area: str, page_sub_area: str, page: int, frame: int, order: Any) -> Row | None:
-        rows = self._select(CHART_TABLE, "PDF_SUB_AREA_NM = ? AND PAGE_SUB_AREA_NM = ? AND PAGE_NMBR = ? "
-                            "AND FRM_NUM = ? AND ROW_ORDR = ?", (sub_area, page_sub_area, page, frame, float(order)))
-        rows = _prefer_active(rows, LAYOUT_KEY)
-        return rows[0] if rows else None
+        with self._lock:
+            if sub_area not in self._chart:
+                rows = _prefer_active(self._select(CHART_TABLE, "PDF_SUB_AREA_NM = ?", (sub_area,)), LAYOUT_KEY)
+                self._chart[sub_area] = {(r["PAGE_SUB_AREA_NM"], int(r["PAGE_NMBR"]), int(r["FRM_NUM"]), float(r["ROW_ORDR"])): r
+                                         for r in rows}
+            index = self._chart[sub_area]
+        return index.get((page_sub_area, int(page), int(frame), float(order)))
 
 
 class MemoryRepository:
@@ -64,6 +98,13 @@ class MemoryRepository:
 
     def __init__(self, layout: Sequence[Row], chart: Sequence[Row] = ()):
         self._layout, self._chart = list(layout), list(chart)
+
+    def templates(self) -> dict[str, list[Row]]:
+        grouped: dict[str, list[Row]] = {}
+        for r in _prefer_active([r for r in self._layout if r["PDF_SUB_AREA_NM"].startswith("RPT_")
+                                 and r["EDL_SOR_CD"] in ACTIVE_CODES], LAYOUT_KEY):
+            grouped.setdefault(r["PDF_SUB_AREA_NM"], []).append(r)
+        return grouped
 
     def layout(self, sub_area: str) -> list[Row]:
         rows = _prefer_active([r for r in self._layout if r["PDF_SUB_AREA_NM"] == sub_area

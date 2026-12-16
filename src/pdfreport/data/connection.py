@@ -11,7 +11,7 @@ def connect(s: SnowflakeSettings, paramstyle: str | None = None):
     """Open a connection. Warehouse and database are optional so discovery works before they are chosen."""
     if s.missing():
         raise ConfigError("Missing settings: " + ", ".join(s.missing()))
-    args = {"account": s.account, "user": s.user, "role": s.role, "login_timeout": 30, "network_timeout": 60,
+    args = {"account": s.account, "user": s.user, "role": s.role, "login_timeout": 30, "network_timeout": 90,
             "enable_server_session_keep_alive_auto_detection": False}
     if s.authenticator == "PROGRAMMATIC_ACCESS_TOKEN":
         args.update(authenticator="PROGRAMMATIC_ACCESS_TOKEN", token=s.secret)

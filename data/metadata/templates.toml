@@ -1,0 +1,93 @@
+# Report templates. Loaded into Snowflake by `pdfreport install` (rows RPT_<NAME> of the layout metadata table).
+# After that Snowflake is the only source: the application never reads this file.
+
+[[template]]
+name = "interim"
+title = "Interim Performance Report"
+description = "Quarterly interim performance with gain/risk sharing, quality metrics and cost comparison for every episode contract."
+category = "Performance"
+file_name = "CVBCEXG_{provider}_{tin}_InterimPerformanceReport.pdf"
+# Same driver as the legacy Glue job (PDFGenericFramework.main tin_query): contract summary inner-joined to the EOC config
+# (EXTRCT_NM 'ALL', EXTRCT_VAL 'Y', TRMNTN_DT 8888-12-31), interim rows only. Legacy narrows it with `prov_tin_list` (here
+# the provider picked) and the step's `where_condition`: either explicit dates (MSRMNT_PRD_STRT_DT / RUN_PRD_END_DT, the
+# two filters below) or, when none are given, the report-date rule on EOC_AUDT_DT_QTRLY.RPT_DT (report month 2 or 5 ->
+# the period starting the year before, 8 or 11 -> the same year). A blank filter here means exactly that rule / any run.
+provider_sql = '''
+SELECT DISTINCT S.PRNCPL_ACCTBL_PROV_NM, S.CNTRCT_ID, S.CNTRCT_NM, S.CNTRCT_SHRT_NM, TO_CHAR(S.MSRMNT_PRD_STRT_DT, 'YYYY-MM-DD'), CAST(S.CNTRCT_SQNC_NBR AS INT)
+FROM {db_name}.CRCA_ANTM_DX.VB_DX_PROV_ORG_CNTRCT_SMRY_QTRLY S
+JOIN {db_name}.CRCA_ANTM_DX.VB_DX_EOC_CNFG_QTRLY C
+  ON C.PRNCPL_ACCTBL_PROV_TIN = S.PRNCPL_ACCTBL_PROV_TIN AND C.MSRMNT_PRD_STRT_DT = S.MSRMNT_PRD_STRT_DT
+ AND C.EDL_CLNT_ID = S.EDL_CLNT_ID AND C.EDL_TNNT_ID = S.EDL_TNNT_ID
+ AND C.EXTRCT_NM = 'ALL' AND C.EXTRCT_VAL = 'Y' AND C.TRMNTN_DT = '8888-12-31'
+CROSS JOIN (SELECT MAX(RPT_DT) AS RPT_DT FROM {db_name}.CRCA_ANTM_DX.EOC_AUDT_DT_QTRLY) A
+WHERE S.PRNCPL_ACCTBL_PROV_TIN = '{temp_prov_tin}' AND UPPER(S.EPSD_INFRMTNL_IND) = 'N'
+  AND (('{msrmnt_prd_strt_dt}' = '' AND ((MONTH(A.RPT_DT) IN (2, 5) AND YEAR(S.MSRMNT_PRD_STRT_DT) = YEAR(A.RPT_DT) - 1) OR (MONTH(A.RPT_DT) IN (8, 11) AND YEAR(S.MSRMNT_PRD_STRT_DT) = YEAR(A.RPT_DT))))
+       OR S.MSRMNT_PRD_STRT_DT = TRY_TO_DATE('{msrmnt_prd_strt_dt}'))
+  AND ('{run_prd_end_dt}' = '' OR S.RUN_PRD_END_DT = TRY_TO_DATE('{run_prd_end_dt}'))
+ORDER BY 2'''
+footer = { text = "Page {actual_page_number} of {total_pages}", x = 258, y = 10, font_name = "calibri", font_size = 8, color = "#000000", skip_pages = [0] }
+parts = [{ sub_area = "PDF_LOGO_PAGE", per = "provider" }, { sub_area = "PDF_OVERALL_PAGE_INTERIM_REPORT", per = "provider" }, { sub_area = "EOC_PDF_INTERIM_CNTRCT_LVL_PAGE", per = "contract" }]
+
+[[template.params]]
+name = "msrmnt_prd_strt_dt"
+label = "Measurement period start"
+level = "run"
+required = false
+sql = '''
+SELECT DISTINCT TO_CHAR(S.MSRMNT_PRD_STRT_DT, 'YYYY-MM-DD') AS V,
+       TO_CHAR(S.MSRMNT_PRD_STRT_DT, 'MM/DD/YYYY') || ' - ' || TO_CHAR(C.MSRMNT_PRD_END_DT, 'MM/DD/YYYY') || IFF(((MONTH(A.RPT_DT) IN (2, 5) AND YEAR(S.MSRMNT_PRD_STRT_DT) = YEAR(A.RPT_DT) - 1) OR (MONTH(A.RPT_DT) IN (8, 11) AND YEAR(S.MSRMNT_PRD_STRT_DT) = YEAR(A.RPT_DT))), ' (report date)', '') AS L
+FROM {db_name}.CRCA_ANTM_DX.VB_DX_PROV_ORG_CNTRCT_SMRY_QTRLY S
+JOIN {db_name}.CRCA_ANTM_DX.VB_DX_EOC_CNFG_QTRLY C
+  ON C.PRNCPL_ACCTBL_PROV_TIN = S.PRNCPL_ACCTBL_PROV_TIN AND C.MSRMNT_PRD_STRT_DT = S.MSRMNT_PRD_STRT_DT
+ AND C.EDL_CLNT_ID = S.EDL_CLNT_ID AND C.EDL_TNNT_ID = S.EDL_TNNT_ID
+ AND C.EXTRCT_NM = 'ALL' AND C.EXTRCT_VAL = 'Y' AND C.TRMNTN_DT = '8888-12-31'
+CROSS JOIN (SELECT MAX(RPT_DT) AS RPT_DT FROM {db_name}.CRCA_ANTM_DX.EOC_AUDT_DT_QTRLY) A
+WHERE UPPER(S.EPSD_INFRMTNL_IND) = 'N'
+ORDER BY 1 DESC'''
+
+[[template.params]]
+name = "run_prd_end_dt"
+label = "Report (run) end date"
+level = "run"
+required = false
+sql = '''
+SELECT DISTINCT TO_CHAR(S.RUN_PRD_END_DT, 'YYYY-MM-DD') AS V,
+       TO_CHAR(S.RUN_PRD_STRT_DT, 'MM/DD/YYYY') || ' - ' || TO_CHAR(S.RUN_PRD_END_DT, 'MM/DD/YYYY') AS L
+FROM {db_name}.CRCA_ANTM_DX.VB_DX_PROV_ORG_CNTRCT_SMRY_QTRLY S
+JOIN {db_name}.CRCA_ANTM_DX.VB_DX_EOC_CNFG_QTRLY C
+  ON C.PRNCPL_ACCTBL_PROV_TIN = S.PRNCPL_ACCTBL_PROV_TIN AND C.MSRMNT_PRD_STRT_DT = S.MSRMNT_PRD_STRT_DT
+ AND C.EDL_CLNT_ID = S.EDL_CLNT_ID AND C.EDL_TNNT_ID = S.EDL_TNNT_ID
+ AND C.EXTRCT_NM = 'ALL' AND C.EXTRCT_VAL = 'Y' AND C.TRMNTN_DT = '8888-12-31'
+CROSS JOIN (SELECT MAX(RPT_DT) AS RPT_DT FROM {db_name}.CRCA_ANTM_DX.EOC_AUDT_DT_QTRLY) A
+WHERE UPPER(S.EPSD_INFRMTNL_IND) = 'N'
+  AND (('{msrmnt_prd_strt_dt}' = '' AND ((MONTH(A.RPT_DT) IN (2, 5) AND YEAR(S.MSRMNT_PRD_STRT_DT) = YEAR(A.RPT_DT) - 1) OR (MONTH(A.RPT_DT) IN (8, 11) AND YEAR(S.MSRMNT_PRD_STRT_DT) = YEAR(A.RPT_DT))))
+       OR S.MSRMNT_PRD_STRT_DT = TRY_TO_DATE('{msrmnt_prd_strt_dt}'))
+ORDER BY 1 DESC'''
+
+[[template]]
+name = "final_letter"
+title = "Final Performance Report letter"
+description = "Three-page letter that opens the final annual performance report."
+category = "Performance"
+file_name = "CVBCEXG_{provider}_{tin}_Final_Letter_Head_Page.pdf"
+provider_sql = "SELECT DISTINCT PRNCPL_ACCTBL_PROV_NM, CNTRCT_ID, CNTRCT_NM, CNTRCT_SHRT_NM, TO_CHAR(MSRMNT_PRD_STRT_DT), CAST(CNTRCT_SQNC_NBR AS INT) FROM {db_name}.CRCA_ANTM_DX.VB_DX_PROV_ORG_CNTRCT_SMRY_QTRLY WHERE PRNCPL_ACCTBL_PROV_TIN = '{temp_prov_tin}' AND UPPER(EPSD_INFRMTNL_IND) = 'N' ORDER BY CNTRCT_ID"
+parts = [{ sub_area = "PDF_FNL_LETTER_HEAD_PAGE", per = "provider" }]
+
+[[template]]
+name = "thresholds"
+title = "Acceptable and Commendable Thresholds"
+description = "Annual cost thresholds that define the acceptable and commendable bands."
+category = "Reference"
+file_name = "CVBCEXG_Episodes_of_Care_Acceptable_and_Commendable_Thresholds.pdf"
+provider_sql = "SELECT DISTINCT PRNCPL_ACCTBL_PROV_NM, CNTRCT_ID, CNTRCT_NM, CNTRCT_SHRT_NM, TO_CHAR(MSRMNT_PRD_STRT_DT), CAST(CNTRCT_SQNC_NBR AS INT) FROM {db_name}.CRCA_ANTM_DX.VB_DX_PROV_ORG_CNTRCT_SMRY_QTRLY WHERE PRNCPL_ACCTBL_PROV_TIN = '{temp_prov_tin}' AND UPPER(EPSD_INFRMTNL_IND) = 'N' ORDER BY CNTRCT_ID"
+parts = [{ sub_area = "PDF_ACPTBL_CMNDL_THRSHLDS_ANL", per = "provider" }]
+
+[[template]]
+name = "informational"
+title = "Informational Report"
+description = "Informational-only episode report: overall summary, cost, quality and utilization without gain or risk sharing."
+category = "Performance"
+file_name = "CVBCEXG_{provider}_{tin}_InformationalReport.pdf"
+provider_sql = "SELECT DISTINCT PRNCPL_ACCTBL_PROV_NM, CNTRCT_ID, CNTRCT_NM, CNTRCT_SHRT_NM, TO_CHAR(MSRMNT_PRD_STRT_DT), CAST(CNTRCT_SQNC_NBR AS INT) FROM {db_name}.CRCA_ANTM_DX.VB_DX_PROV_ORG_CNTRCT_SMRY_QTRLY WHERE PRNCPL_ACCTBL_PROV_TIN = '{temp_prov_tin}' AND UPPER(EPSD_INFRMTNL_IND) = 'Y' ORDER BY CNTRCT_ID"
+footer = { text = "Page {actual_page_number} of {total_pages}", x = 258, y = 10, font_name = "calibri", font_size = 8, color = "#000000", skip_pages = [0] }
+parts = [{ sub_area = "PDF_LOGO_PAGE_INFORMATIONAL_REPORT", per = "provider" }, { sub_area = "PDF_OVERALL_PAGE_INFORMATIONAL_REPORT", per = "provider" }, { sub_area = "EOC_PDF_INFRMTNL_CNTRCT_LVL_PAGE", per = "contract" }]

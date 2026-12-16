@@ -7,7 +7,8 @@ export const SHORTCUTS = [
 ];
 
 export function installKeys(handlers) {
-  document.addEventListener("keydown", (e) => {
+  const onKeydown = (e) => {
+    if (document.querySelector(".dialog-back, .cmdk-back, .menu-pop")) return;       // an open dialog, palette or menu owns the keyboard
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key;
@@ -30,5 +31,7 @@ export function installKeys(handlers) {
     if (k === "-") return call("zoom", 1 / 1.1);
     if (k === "0") return call("zoom", 0);
     if (k === "?") return call("help");
-  });
+  };
+  document.addEventListener("keydown", onKeydown);
+  return () => document.removeEventListener("keydown", onKeydown);      // the Studio is one view of the app: leave no handlers behind
 }

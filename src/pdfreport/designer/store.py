@@ -14,8 +14,8 @@ from pdfreport.designer.draft import CHART, LAYOUT, Draft
 from pdfreport.errors import ConfigError, RowError
 from pdfreport.metadata.repository import ACTIVE_CODES, CHART_TABLE, LAYOUT_KEY, LAYOUT_TABLE, _prefer_active
 
-PUBLISHED, PREVIOUS, TEMP = "PST_ACTV", "PST_PREV", "PST_TMP"
-RESERVED = {*ACTIVE_CODES, PREVIOUS, TEMP}
+PUBLISHED, PREVIOUS, TEMP, ARCHIVED = "PST_ACTV", "PST_PREV", "PST_TMP", "PST_ARCH"
+RESERVED = {*ACTIVE_CODES, PREVIOUS, TEMP, ARCHIVED}
 DRAFT_CODE = re.compile(r"^[A-Z][A-Z0-9_]{0,9}$")
 RUN_ID = "DESIGNER"
 TABLES = {LAYOUT: LAYOUT_TABLE, CHART: CHART_TABLE}
@@ -51,6 +51,34 @@ class Store:
         for sub, code, n in cur.fetchall():
             out.setdefault(sub, {})[code] = n
         return out
+
+    def activity(self) -> list[dict[str, Any]]:
+        """One entry per (sub-area, state): rows, last write time and who wrote them. Drives the template library."""
+        cur = self._conn.cursor()
+        cur.execute(f"SELECT PDF_SUB_AREA_NM, EDL_SOR_CD, COUNT(*), MAX(EDL_LOAD_DTM), MAX(EDL_RUN_ID) "
+                    f"FROM {self._table(LAYOUT)} GROUP BY 1, 2 ORDER BY 1, 2")
+        return [{"sub_area": a, "code": c, "rows": int(n), "at": t, "run": r} for a, c, n, t, r in cur.fetchall()]
+
+    def retire(self, sub_area: str) -> None:
+        """Take a sub-area out of use (reversible: its rows become PST_ARCH, nothing is deleted)."""
+        def work(cur):
+            for table in (LAYOUT, CHART):
+                cur.execute(f"UPDATE {self._table(table)} SET EDL_SOR_CD = %s WHERE PDF_SUB_AREA_NM = %s AND EDL_SOR_CD IN (%s, %s)",
+                            (ARCHIVED, sub_area, *ACTIVE_CODES))
+        self._transaction(work)
+
+    def restore(self, sub_area: str) -> None:
+        def work(cur):
+            for table in (LAYOUT, CHART):
+                cur.execute(f"UPDATE {self._table(table)} SET EDL_SOR_CD = %s WHERE PDF_SUB_AREA_NM = %s AND EDL_SOR_CD = %s",
+                            (PUBLISHED, sub_area, ARCHIVED))
+        self._transaction(work)
+
+    def write_published(self, draft: Draft, tag: str | None = None) -> None:
+        """Save `draft` as the new published version in one go (the replaced version stays as PST_PREV)."""
+        code = "DR_TPL"
+        self.save_draft(draft, code, tag)
+        self.publish(draft.sub_area, code, tag)
 
     def load_published(self, sub_area: str) -> Draft:
         marks = ", ".join(["%s"] * len(ACTIVE_CODES))

@@ -45,3 +45,29 @@ def test_every_row_is_recorded_and_a_split_table_has_a_rectangle_on_each_page():
     for r in rec.rects:
         assert 0 <= r["x"] and r["y"] >= 0 and r["w"] > 0 and r["y"] + r["h"] <= r["page_h"] + 0.01
     assert by_key["intro"][0]["y"] < by_key["table"][0]["y"]            # rectangles use a top-left origin
+
+
+def test_table_cells_are_recorded_with_row_numbers_across_a_split():
+    rec = Recorder()
+    build(story(lambda k, f: Tracked(f, (k,), rec)))
+    pieces = [r for r in rec.rects if r["key"][0] == "table"]
+    cells = [c for r in pieces for c in r["parts"]]
+    assert {c["row"] for c in cells} == set(range(120))                      # every row, none numbered twice from the top
+    first = pieces[0]["parts"][0]
+    assert (first["kind"], first["row"], first["col"], first["label"]) == ("cell", 0, 0, "row 0")
+    assert pieces[1]["parts"][0]["row"] == 0 and pieces[1]["parts"][2]["row"] > 1      # repeated header, then the rows that follow
+    assert all(0 <= c["x"] and c["x"] + c["w"] <= pieces[0]["w"] + 0.01 for c in cells)
+
+
+def test_chart_parts_are_only_measured_while_collecting():
+    from matplotlib.figure import Figure
+    from pdfreport.charts import parts
+    def draw():
+        fig = Figure(figsize=(3, 2)); ax = fig.add_subplot(111); ax.bar([0, 1], [3, 5]); ax.set_title("Hello")
+        parts.note(fig, 85)
+    draw()                                         # no collector: nothing happens
+    with parts.collecting() as found:
+        draw()
+    kinds = {p["kind"] for p in found}
+    assert {"bar", "title", "x-tick", "y-tick", "plot"} <= kinds
+    assert all(0 <= p["x"] <= 1 and 0 <= p["y"] <= 1 and p["w"] > 0 for p in found)

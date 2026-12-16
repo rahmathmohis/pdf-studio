@@ -27,7 +27,7 @@ These columns are read only from the rows noted; leave them empty elsewhere. Eac
 | `PAGE_NUM_CNFG` | first row | the part numbers its own pages: format, font, size, colour, x/y, optional `bold_numbers`. Leave empty when the report footer numbers the pages |
 | `PAGE_POS_CNFG` | first row of each page | `start_x`, `start_y`, `page_top_y` |
 | `FRAME_CNFG` | first row of each frame | `frame_type` (`full`, `left`, `right`), `frame_width`, `gap`, border width, colour and sides |
-| `HDR_TXT_CNFG` | any row | a header text: either a literal `text` or a `SELECT ... AS COL` query, plus font, size, colour, `x_pos`, `y_pos`, `align` |
+| `HDR_TXT_CNFG` | any row | a header text: either a literal `text` or a `SELECT ... AS COL` query, plus font, size, colour, `x_pos`, `y_pos`, `align`, and optional `except_pages` (PAGE_NMBR values that leave it out; also allowed in `HDR_LINE_CNFG` and `HDR_LOGO_CNFG`) |
 | `HDR_LINE_CNFG` | any row | a header line |
 | `HDR_LOGO_CNFG` | any row, at most one | `header_image`, `x_pos`, `y_pos`, `width`, `height` |
 
@@ -64,9 +64,9 @@ A chart is two rows: an `image` row in the layout table, and a row in `CRCA_DX_A
 1. Write the rows for one page. Start from the closest existing sub-area in `data/metadata/CRCA_DX_AUDT_PDF_MTDT_Load.txt`.
 2. Put them in the sample file or insert them with `EDL_SOR_CD = 'PST_ACTV'` (or a draft code to keep them out of the report).
 3. `pdfreport load-metadata` loads the sample files. It replaces only rows it owns.
-4. Create `config/reports/<name>.json`: `file_name`, `provider_sql` (one row per contract), the ordered `parts` (`sub_area`, `per` = `provider` or `contract`) and an optional `footer`.
+4. Create the template in the web app (Templates > New template, then Details): title, `file_name`, `provider_sql` (one row per contract), the ordered parts (`sub_area`, `per` = `provider` or `contract`) and an optional footer. It is stored as rows `RPT_<NAME>` in the layout table (see `src/pdfreport/templates.py`).
 5. `pdfreport render --report <name> --tin <9 digits>`, then look at the PDF. If you have a reference, `pdfreport compare`.
 
 ## 7. What is not in the metadata
 
-The part order and file name of a report (`config/reports/*.json`, six fields), the font files (copied by `pdfreport assets`), and the pictures (`assets/Images`). Nothing about spacing, colours, sizes or text is in Python.
+Nothing report-specific. Part order, file names, footers, fonts (stage `Fonts/`) and pictures (stage `Images/`) are all in Snowflake. Nothing about spacing, colours, sizes or text is in Python.

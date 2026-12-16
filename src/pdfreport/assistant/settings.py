@@ -1,33 +1,32 @@
-"""Assistant settings: the model name and the caps. Read from config/assistant.json."""
+"""Assistant settings: the model name and the caps. Built in; each can be overridden by an ASSISTANT_* variable in .env."""
 from __future__ import annotations
 
-import json
+import os
 from dataclasses import dataclass, fields
-from pathlib import Path
 
 from pdfreport.errors import ConfigError
-
-PATH = Path("config/assistant.json")
 
 
 @dataclass(frozen=True)
 class AssistantSettings:
-    model: str
-    prompt_version: str
-    max_model_calls: int
-    max_tool_calls: int
-    max_answer_attempts: int
-    max_ops: int
-    max_tokens: int
-    timeout_seconds: int
+    model: str = "claude-sonnet-4-5"
+    prompt_version: str = "v1"
+    max_model_calls: int = 10
+    max_tool_calls: int = 6
+    max_answer_attempts: int = 2
+    max_ops: int = 30
+    max_tokens: int = 4000
+    timeout_seconds: int = 120
 
 
-def load(path: Path = PATH) -> AssistantSettings:
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise ConfigError(f"{path}: {exc}") from None
-    names = {f.name for f in fields(AssistantSettings)}
-    if set(raw) != names:
-        raise ConfigError(f"{path}: expected exactly {sorted(names)}; missing {sorted(names - set(raw))}, unknown {sorted(set(raw) - names)}")
-    return AssistantSettings(**raw)
+def load() -> AssistantSettings:
+    """Defaults, with ASSISTANT_MODEL, ASSISTANT_MAX_OPS ... taken from the environment when set."""
+    values = {}
+    for f in fields(AssistantSettings):
+        raw = os.environ.get("ASSISTANT_" + f.name.upper())
+        if raw is not None:
+            try:
+                values[f.name] = f.type if False else (type(getattr(AssistantSettings, f.name))(raw))
+            except ValueError:
+                raise ConfigError(f"ASSISTANT_{f.name.upper()} must be a {type(getattr(AssistantSettings, f.name)).__name__}") from None
+    return AssistantSettings(**values)

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from matplotlib import patches
 from matplotlib.figure import Figure
 
-from pdfreport.charts import params
+from pdfreport.charts import params, parts
 from pdfreport.charts.spec import ChartSpec
 from pdfreport.charts.text import font_for
 from pdfreport.errors import RowError
@@ -102,6 +102,7 @@ def render(spec: ChartSpec) -> bytes | None:
     fig.patch.set_edgecolor("#D3D3D3")
     fig.patch.set_linewidth(1.5)
     buf = io.BytesIO()
+    parts.note(fig, 85)
     fig.savefig(buf, format="png", dpi=85, facecolor=fig.get_facecolor())
     return buf.getvalue()
 

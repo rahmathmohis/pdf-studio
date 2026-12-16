@@ -10,7 +10,7 @@ import matplotlib
 import numpy as np
 from matplotlib.figure import Figure
 
-from pdfreport.charts import params
+from pdfreport.charts import params, parts
 from pdfreport.charts.spec import ChartSpec
 from pdfreport.charts.text import font_for, parse_styled
 from pdfreport.errors import RowError
@@ -68,6 +68,7 @@ def render(spec: ChartSpec) -> bytes | None:
     fig.subplots_adjust(bottom=params.number(spec, "SUBPLOT_BOTTOM"), top=params.number(spec, "SUBPLOT_TOP"),
                         left=params.number(spec, "SUBPLOT_LEFT"), right=params.number(spec, "SUBPLOT_RIGHT"))
     buf = io.BytesIO()
+    parts.note(fig, 85)
     fig.savefig(buf, format="png", dpi=85, facecolor=fig.get_facecolor())
     return buf.getvalue()
 

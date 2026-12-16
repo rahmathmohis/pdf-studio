@@ -7,8 +7,6 @@ from pathlib import Path
 from pdfreport.config import SnowflakeSettings, load_snowflake
 from pdfreport.errors import ConfigError
 
-FONT_FILES = ("calibri.ttf", "calibrib.ttf", "calibrii.ttf", "calibriz.ttf")
-FONT_DIRS = (Path("C:/Windows/Fonts"),)
 
 
 def _line(ok: bool | None, text: str) -> None:
@@ -20,18 +18,11 @@ def _scrub(text: str, s: SnowflakeSettings) -> str:
     return text.replace(s.secret, "<secret>") if s.secret else text
 
 
-def _fonts() -> bool:
-    found = {f: next((d / f for d in FONT_DIRS if (d / f).is_file()), None) for f in FONT_FILES}
-    missing = [f for f, p in found.items() if p is None]
-    _line(not missing, "Calibri fonts: " + ("all four found" if not missing else "missing " + ", ".join(missing)))
-    return not missing
-
-
 def _snowflake(s: SnowflakeSettings) -> bool:
     from pdfreport.data.connection import connect
 
     try:
-        conn = connect(s)
+        conn = connect(s, paramstyle="qmark")
     except Exception as exc:  # connector raises many types; report the cause without secrets
         _line(False, "Snowflake connection failed: " + _scrub(str(exc).splitlines()[0], s)[:300])
         return False
@@ -46,7 +37,7 @@ def _snowflake(s: SnowflakeSettings) -> bool:
         cur.execute("SHOW DATABASES")
         names = [r[1] for r in cur.fetchall()]
         _line(None, "Databases you can see: " + (", ".join(names) or "none"))
-        return True
+        return _content(conn, s)
     except Exception as exc:
         _line(False, "Snowflake query failed: " + _scrub(str(exc).splitlines()[0], s)[:300])
         return False
@@ -54,10 +45,33 @@ def _snowflake(s: SnowflakeSettings) -> bool:
         conn.close()
 
 
+def _content(conn, s: SnowflakeSettings) -> bool:
+    """Everything the app reads lives in Snowflake: templates, page layouts, images and fonts."""
+    from pdfreport import assetstore
+    from pdfreport.metadata.repository import SnowflakeRepository
+    if not s.database:
+        _line(False, "Set SNOWFLAKE_DATABASE in .env")
+        return False
+    ok = True
+    try:
+        found = SnowflakeRepository(conn, s.database).templates()
+        _line(bool(found), f"{len(found)} report templates in {s.database}" if found else
+              "no report templates in Snowflake: run `pdfreport install`")
+        ok &= bool(found)
+        files = assetstore.listing(conn, s.database)
+        fonts = [f for f in files if f["kind"] == "Fonts"]
+        _line(bool(files), f"{len(files) - len(fonts)} images and {len(fonts)} fonts on the stage" if files else
+              "the asset stage is empty: run `pdfreport assets`")
+        ok &= bool(files)
+    except Exception as exc:
+        _line(False, "content check failed: " + _scrub(str(exc).splitlines()[0], s)[:300])
+        return False
+    return ok
+
+
 def run(env_path: Path) -> int:
     ok = True
     _line(sys.version_info >= (3, 12), f"Python {sys.version.split()[0]}")
-    ok &= _fonts()
     try:
         settings = load_snowflake(env_path)
     except ConfigError as exc:

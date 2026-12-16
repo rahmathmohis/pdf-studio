@@ -1,31 +1,52 @@
-/* Design tokens: the only place colours, spacing and type sizes are defined. */
+/* Design tokens: the only place colours, spacing, type and motion are defined. */
 :root {
-  --surface-0: #eef0f4;          /* app background */
-  --surface-1: #ffffff;          /* panels */
-  --surface-2: #f7f8fa;          /* cards, inputs, toolbars */
-  --surface-canvas: #d9dde4;     /* pasteboard behind the pages */
-  --line: #dfe3ea;               /* hairline borders */
-  --line-strong: #c3c9d4;
-  --ink: #1b2230;
-  --ink-2: #4a5468;
-  --ink-3: #5f6a7d;
-  --accent: #1f5fbf;
-  --accent-strong: #174a96;
-  --accent-bg: #e6eefb;
-  --ok: #1e7a3c;   --ok-bg: #e4f4ea;
-  --warn: #9a6200; --warn-bg: #fdf1d8;
-  --bad: #b3261e;  --bad-bg: #fbe7e5;
-  --info: #1f5fbf; --info-bg: #e6eefb;
+  /* surfaces: cool, slightly blue greys; the app background is a step darker than panels so cards read as paper */
+  --surface-0: #f2f4f8;          /* app background */
+  --surface-1: #ffffff;          /* cards, panels, inputs */
+  --surface-2: #f7f8fb;          /* quiet fills: table heads, toolbars */
+  --surface-3: #eceff4;          /* hover fills */
+  --surface-canvas: #dde2ea;     /* pasteboard behind report pages */
+  --line: #e1e5ec;               /* hairlines */
+  --line-strong: #c8cfda;        /* input borders */
+  /* text: all three pass AA on surface-1 and surface-0 */
+  --ink: #111b2c;
+  --ink-2: #3d485c;
+  --ink-3: #566175;
+  /* navigation: deep ink */
+  --nav-bg: #0f1b2d;
+  --nav-hover: #172840;
+  --nav-line: #223249;
+  --nav-ink: #b6c2d4;
+  --nav-dim: #8493aa;
+  /* one accent */
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-ink: #1d4ed8;         /* accent used as text */
+  --accent-bg: #eaf0fe;
+  --accent-line: #b9cdfa;
+  /* semantics, used sparingly */
+  --ok: #0b6b3a;     --ok-bg: #e5f4ec;   --ok-dot: #1a9d5c;
+  --warn: #8a4b00;   --warn-bg: #fdf1d9; --warn-dot: #d98a0b;
+  --bad: #b3261e;    --bad-bg: #fcebe9;  --bad-dot: #d9372d;
+  --info: #1d4ed8;   --info-bg: #eaf0fe;
   /* report bands, used by the legend and rule swatches */
   --band-commendable: #33cc33; --band-acceptable: #31869b; --band-below: #696969; --band-risk: #ff0000;
-  --s-1: 2px; --s-2: 4px; --s-3: 8px; --s-4: 12px; --s-5: 16px; --s-6: 24px; --s-7: 32px; --s-8: 48px;
-  --r-1: 4px; --r-2: 8px;
-  --shadow-1: 0 1px 2px rgba(20, 30, 50, .08);
-  --shadow-2: 0 4px 14px rgba(20, 30, 50, .14);
-  --shadow-3: 0 12px 36px rgba(20, 30, 50, .22);
-  --fs-1: 11px; --fs-2: 12px; --fs-3: 13px; --fs-4: 15px; --fs-5: 18px;
-  --font: "Segoe UI", system-ui, -apple-system, sans-serif;
-  --mono: Consolas, "Cascadia Mono", monospace;
-  --toolbar-h: 48px; --status-h: 24px; --rail-w: 280px; --inspector-w: 340px; --drawer-w: 400px;
+  /* spacing on a 4 px grid */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-7: 32px; --s-8: 48px;
+  --r-1: 6px; --r-2: 8px; --r-3: 12px; --r-pill: 999px;
+  /* layered shadows */
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, .06), 0 0 0 1px rgba(16, 24, 40, .02);
+  --shadow-2: 0 2px 4px -2px rgba(16, 24, 40, .08), 0 8px 18px -6px rgba(16, 24, 40, .12);
+  --shadow-3: 0 4px 8px -4px rgba(16, 24, 40, .10), 0 18px 40px -8px rgba(16, 24, 40, .22);
+  --ring: 0 0 0 3px rgba(37, 99, 235, .22);
+  /* type */
+  --fs-1: 11.5px; --fs-2: 12.5px; --fs-3: 13.5px; --fs-4: 15px; --fs-5: 18px; --fs-6: 22px; --fs-7: 28px;
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+  /* motion */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --t-fast: 120ms; --t: 180ms;
+  /* layout */
+  --nav-w: 232px; --topbar-h: 56px; --rail-w: 272px; --inspector-w: 330px; --drawer-w: 400px;
 }
-.num, td.num, .tnum { font-variant-numeric: tabular-nums; }

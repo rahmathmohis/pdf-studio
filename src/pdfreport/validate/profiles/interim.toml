@@ -1,0 +1,284 @@
+# Interim performance report profile — first profile of the validator (design §4.3/§7.1).
+#
+# Derived from the legacy schema-A config rows (QTRLY_INTRM_PERFRM_PAGE, see
+# _scratch/validator_design.md §7.1) and the rebuild renderer driver
+# (data/metadata/templates.toml -> provider_sql). Every value must be re-verified
+# against the live schema-A rows before freezing a baseline (§7.3).
+
+[profile]
+name = "interim"
+file_subject_area_nm = "QTRLY_INTRM_PERFRM_PAGE"      # legacy config group, kept for traceability
+load_type = "QTRLY"
+report = "interim"                                     # rebuild template used to render the PDF under test
+report_db = "{db_name}.CRCA_ANTM_DX"                  # resolved through Runner's {db_name}
+
+# Legacy SQL_CNFGRN_TXT: the provider x contract driver. `from`/`where` reuse the
+# verified templates.toml provider_sql; placeholders bind as values (never string-
+# replaced), and the read-only guard runs before execution.
+[execution]
+select = "DISTINCT S.PRNCPL_ACCTBL_PROV_TIN AS PRNCPL_ACCTBL_PROV_TIN, S.PRNCPL_ACCTBL_PROV_NM AS PRNCPL_ACCTBL_PROV_NM, S.CNTRCT_ID AS CNTRCT_ID, S.CNTRCT_NM AS CNTRCT_NM, S.CNTRCT_SHRT_NM AS CNTRCT_SHRT_NM, TO_CHAR(S.MSRMNT_PRD_STRT_DT, 'YYYY-MM-DD') AS MSRMNT_PRD_STRT_DT, CAST(S.CNTRCT_SQNC_NBR AS INT) AS CNTRCT_SQNC_NBR, TO_CHAR(S.RUN_PRD_END_DT, 'YYYY-MM-DD') AS RUN_PRD_END_DT, S.EPSD_INFRMTNL_IND AS EPSD_INFRMTNL_IND"
+from = """{db_name}.CRCA_ANTM_DX.VB_DX_PROV_ORG_CNTRCT_SMRY_QTRLY S
+JOIN {db_name}.CRCA_ANTM_DX.VB_DX_EOC_CNFG_QTRLY C
+  ON C.PRNCPL_ACCTBL_PROV_TIN = S.PRNCPL_ACCTBL_PROV_TIN AND C.MSRMNT_PRD_STRT_DT = S.MSRMNT_PRD_STRT_DT
+ AND C.EDL_CLNT_ID = S.EDL_CLNT_ID AND C.EDL_TNNT_ID = S.EDL_TNNT_ID
+ AND C.EXTRCT_NM = 'ALL' AND C.EXTRCT_VAL = 'Y' AND C.TRMNTN_DT = '8888-12-31'
+CROSS JOIN (SELECT MAX(RPT_DT) AS RPT_DT FROM {db_name}.CRCA_ANTM_DX.EOC_AUDT_DT_QTRLY) A"""
+where = """S.PRNCPL_ACCTBL_PROV_TIN = '{temp_prov_tin}' AND UPPER(S.EPSD_INFRMTNL_IND) = 'N'
+  AND (('{msrmnt_prd_strt_dt}' = '' AND ((MONTH(A.RPT_DT) IN (2, 5) AND YEAR(S.MSRMNT_PRD_STRT_DT) = YEAR(A.RPT_DT) - 1) OR (MONTH(A.RPT_DT) IN (8, 11) AND YEAR(S.MSRMNT_PRD_STRT_DT) = YEAR(A.RPT_DT))))
+       OR S.MSRMNT_PRD_STRT_DT = TRY_TO_DATE('{msrmnt_prd_strt_dt}'))
+  AND ('{run_prd_end_dt}' = '' OR S.RUN_PRD_END_DT = TRY_TO_DATE('{run_prd_end_dt}'))"""
+dedup_cols = ["PRNCPL_ACCTBL_PROV_TIN", "MSRMNT_PRD_STRT_DT", "CNTRCT_ID"]
+order_by = "CNTRCT_ID"
+contract_header_regex = "\\[{cntrct_seq_nbr}\\.\\s?{cntrct_nm}\\]"   # searched in the header band of each page
+
+# Legacy AUDT_DT_TBL_TXT: explicit SQL, first row (no eval(derived) — §4.3).
+[audit]
+sql = "SELECT LOAD_DTM, RPT_DT FROM {db_name}.CRCA_ANTM_DX.EOC_AUDT_DT_QTRLY ORDER BY RPT_DT DESC LIMIT 1"
+load_dtm_col = "LOAD_DTM"
+rpt_dt_col = "RPT_DT"
+
+# Legacy MTDTA_QRY_RULE_TXT: where the per-component QRY_TXT rows come from.
+# NOTE: environment schema may name columns differently; verify against the live
+# metadata table before freezing a baseline (design §7.3).
+[metadata]
+# The rows of the three sub-areas the `interim` template draws, for the one page section `{area}` (bound, never
+# string-replaced), active versions only, in drawing order.
+sql = """SELECT CMPNT_TYPE, QRY_TXT, HDR_LST FROM {db_name}.CRCA_ANTM_STG.CRCA_DX_AUDT_PDF_MTDT_STG
+WHERE PAGE_SUB_AREA_NM = '{area}'
+  AND PDF_SUB_AREA_NM IN ('PDF_LOGO_PAGE', 'PDF_OVERALL_PAGE_INTERIM_REPORT', 'EOC_PDF_INTERIM_CNTRCT_LVL_PAGE')
+  AND EDL_SOR_CD IN ('PST_ACTV', 'NA')
+ORDER BY PAGE_NMBR, FRM_NUM, ROW_ORDR"""
+filter_col = "CMPNT_TYPE"
+query_col = "QRY_TXT"
+header_col = "HDR_LST"
+
+# ── Areas, in legacy PAGE_ORDR_SQNC_NBR order (§7.1) ─────────────────────────────
+# 0. Header page — provider level, text only.
+[[area]]
+name = "FIRST_LOGO_PAGE"
+level = "provider"
+indicator = "text"
+page_source = "pdf"
+[[area.component]]
+kind = "text"
+[area.component.mtdt]
+component_types = ["box_text", "table", "table_optnl", "text_optnl", "text"]
+filter_col = "CMPNT_TYPE"
+query_col = "QRY_TXT"
+header_col = "HDR_LST"
+cleanup = [                          # legacy text_cleanup chain, ported as data
+  { pattern = "&#160;", replace = "" },
+  { pattern = "&nbsp;", replace = "" },
+  { pattern = "&#9670;", replace = "◆" },
+  { pattern = "&#9733;", replace = "★" },
+  { pattern = "<li>", replace = " " },
+  { pattern = "</li></ul><ul>", replace = " " },
+  { pattern = "</li><ul>", replace = " " },
+  { pattern = "</ul>", replace = "" },
+  { pattern = "<ul>", replace = "" },
+  { pattern = "&#39;", replace = "'" },
+  { pattern = "&amp;", replace = "&" },
+  { pattern = "<.*?>", replace = "" },
+  { pattern = "• ", replace = "" },
+  { pattern = "•", replace = "" },
+  { pattern = "\\s{2,}", replace = " " },
+]
+row_filtering = {}
+value_filter = []
+single_row_components = []
+
+# 1. Overall summary — provider level, text only.
+[[area]]
+name = "OVERALL_INTERIM_PERFORMANCE_SUMMARY"
+level = "provider"
+indicator = "text"
+page_source = "pdf"
+header_y_threshold = 30.0     # the running page header ("Report Date ...", y 11-26) is not a metadata row; body rows start at y 40
+ignore_bands = [[60.0, 100.0]]     # "<provider> <TIN>" running header item drawn between heading and body
+[[area.component]]
+kind = "text"
+[area.component.mtdt]
+component_types = ["box_text", "table", "table_optnl", "text_optnl", "text"]
+filter_col = "CMPNT_TYPE"
+query_col = "QRY_TXT"
+header_col = "HDR_LST"
+cleanup = [                          # legacy text_cleanup chain, ported as data
+  { pattern = "&#160;", replace = "" },
+  { pattern = "&nbsp;", replace = "" },
+  { pattern = "&#9670;", replace = "◆" },
+  { pattern = "&#9733;", replace = "★" },
+  { pattern = "<li>", replace = " " },
+  { pattern = "</li></ul><ul>", replace = " " },
+  { pattern = "</li><ul>", replace = " " },
+  { pattern = "</ul>", replace = "" },
+  { pattern = "<ul>", replace = "" },
+  { pattern = "&#39;", replace = "'" },
+  { pattern = "&amp;", replace = "&" },
+  { pattern = "<.*?>", replace = "" },
+  { pattern = "• ", replace = "" },
+  { pattern = "•", replace = "" },
+  { pattern = "\\s{2,}", replace = " " },
+]
+
+# 2. Provider org summary — contract level, text + tables.
+[[area]]
+name = "PROVIDER_ORG_SUMMARY_PAGE"
+level = "contract"
+indicator = "text_table"
+page_source = "pdf"
+header_y_threshold = 30.0     # the running page header ("Report Date ...", y 11-26) is not a metadata row; body rows start at y 40
+ignore_bands = [[60.0, 100.0]]     # "<provider> <TIN>" running header item drawn between heading and body
+[[area.component]]
+kind = "text"
+[area.component.mtdt]
+component_types = ["box_text", "table", "table_optnl", "text_optnl", "text"]
+filter_col = "CMPNT_TYPE"
+query_col = "QRY_TXT"
+header_col = "HDR_LST"
+cleanup = [                          # legacy text_cleanup chain, ported as data
+  { pattern = "&#160;", replace = "" },
+  { pattern = "&nbsp;", replace = "" },
+  { pattern = "&#9670;", replace = "◆" },
+  { pattern = "&#9733;", replace = "★" },
+  { pattern = "<li>", replace = " " },
+  { pattern = "</li></ul><ul>", replace = " " },
+  { pattern = "</li><ul>", replace = " " },
+  { pattern = "</ul>", replace = "" },
+  { pattern = "<ul>", replace = "" },
+  { pattern = "&#39;", replace = "'" },
+  { pattern = "&amp;", replace = "&" },
+  { pattern = "<.*?>", replace = "" },
+  { pattern = "• ", replace = "" },
+  { pattern = "•", replace = "" },
+  { pattern = "\\s{2,}", replace = " " },
+]
+[[area.component]]
+kind = "tables"
+[area.component.mtdt]
+component_types = ["table"]
+filter_col = "CMPNT_TYPE"
+query_col = "QRY_TXT"
+header_col = "HDR_LST"
+
+# 3. Episode summary — contract level, text + tables.
+[[area]]
+name = "INTRM_EPSD_SMMRY_PAGE"
+level = "contract"
+indicator = "text_table"
+page_source = "pdf"
+header_y_threshold = 30.0     # the running page header ("Report Date ...", y 11-26) is not a metadata row; body rows start at y 40
+[[area.component]]
+kind = "text"
+[area.component.mtdt]
+component_types = ["box_text", "table", "table_optnl", "text_optnl", "text"]
+filter_col = "CMPNT_TYPE"
+query_col = "QRY_TXT"
+header_col = "HDR_LST"
+cleanup = [                          # legacy text_cleanup chain, ported as data
+  { pattern = "&#160;", replace = "" },
+  { pattern = "&nbsp;", replace = "" },
+  { pattern = "&#9670;", replace = "◆" },
+  { pattern = "&#9733;", replace = "★" },
+  { pattern = "<li>", replace = " " },
+  { pattern = "</li></ul><ul>", replace = " " },
+  { pattern = "</li><ul>", replace = " " },
+  { pattern = "</ul>", replace = "" },
+  { pattern = "<ul>", replace = "" },
+  { pattern = "&#39;", replace = "'" },
+  { pattern = "&amp;", replace = "&" },
+  { pattern = "<.*?>", replace = "" },
+  { pattern = "• ", replace = "" },
+  { pattern = "•", replace = "" },
+  { pattern = "\\s{2,}", replace = " " },
+]
+[[area.component]]
+kind = "tables"
+[area.component.mtdt]
+component_types = ["table"]
+filter_col = "CMPNT_TYPE"
+query_col = "QRY_TXT"
+header_col = "HDR_LST"
+
+# 4. Quality metrics — contract level, tables (sub-measure hierarchy is phase 4).
+[[area]]
+name = "QUALITY_METRICS_SECTION"
+level = "contract"
+indicator = "text_table"
+page_source = "pdf"
+header_y_threshold = 30.0     # the running page header ("Report Date ...", y 11-26) is not a metadata row; body rows start at y 40
+[[area.component]]
+kind = "tables"
+[area.component.mtdt]
+component_types = ["table"]
+filter_col = "CMPNT_TYPE"
+query_col = "QRY_TXT"
+header_col = "HDR_LST"
+# Optional phase-4 extra, accepted by the loader but not executed in the core:
+# [area.component.sub_measures]
+# enabled = true
+# grouped_column = "measure name"
+# font_size = 12
+
+# 5. Episode cost details — contract level, text.
+[[area]]
+name = "EPSD_COST_DTLS"
+level = "contract"
+indicator = "text"
+page_source = "pdf"
+header_y_threshold = 30.0     # the running page header ("Report Date ...", y 11-26) is not a metadata row; body rows start at y 40
+[[area.component]]
+kind = "text"
+[area.component.mtdt]
+component_types = ["box_text", "table", "table_optnl", "text_optnl", "text"]
+filter_col = "CMPNT_TYPE"
+query_col = "QRY_TXT"
+header_col = "HDR_LST"
+cleanup = [                          # legacy text_cleanup chain, ported as data
+  { pattern = "&#160;", replace = "" },
+  { pattern = "&nbsp;", replace = "" },
+  { pattern = "&#9670;", replace = "◆" },
+  { pattern = "&#9733;", replace = "★" },
+  { pattern = "<li>", replace = " " },
+  { pattern = "</li></ul><ul>", replace = " " },
+  { pattern = "</li><ul>", replace = " " },
+  { pattern = "</ul>", replace = "" },
+  { pattern = "<ul>", replace = "" },
+  { pattern = "&#39;", replace = "'" },
+  { pattern = "&amp;", replace = "&" },
+  { pattern = "<.*?>", replace = "" },
+  { pattern = "• ", replace = "" },
+  { pattern = "•", replace = "" },
+  { pattern = "\\s{2,}", replace = " " },
+]
+
+# 6. List of episodes — contract level, text.
+[[area]]
+name = "INTRM_LIST_OF_EPSD_PAGE"
+level = "contract"
+indicator = "text"
+page_source = "pdf"
+header_y_threshold = 30.0     # the running page header ("Report Date ...", y 11-26) is not a metadata row; body rows start at y 40
+[[area.component]]
+kind = "text"
+[area.component.mtdt]
+component_types = ["box_text", "table", "table_optnl", "text_optnl", "text"]
+filter_col = "CMPNT_TYPE"
+query_col = "QRY_TXT"
+header_col = "HDR_LST"
+cleanup = [                          # legacy text_cleanup chain, ported as data
+  { pattern = "&#160;", replace = "" },
+  { pattern = "&nbsp;", replace = "" },
+  { pattern = "&#9670;", replace = "◆" },
+  { pattern = "&#9733;", replace = "★" },
+  { pattern = "<li>", replace = " " },
+  { pattern = "</li></ul><ul>", replace = " " },
+  { pattern = "</li><ul>", replace = " " },
+  { pattern = "</ul>", replace = "" },
+  { pattern = "<ul>", replace = "" },
+  { pattern = "&#39;", replace = "'" },
+  { pattern = "&amp;", replace = "&" },
+  { pattern = "<.*?>", replace = "" },
+  { pattern = "• ", replace = "" },
+  { pattern = "•", replace = "" },
+  { pattern = "\\s{2,}", replace = " " },
+]

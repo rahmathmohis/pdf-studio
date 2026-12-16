@@ -1,18 +1,55 @@
 .stage { flex: 1; min-width: 0; overflow: auto; background: var(--surface-canvas); position: relative; }
-.stage-inner { display: grid; justify-items: center; gap: var(--s-6); padding: var(--s-6); min-width: min-content; }
-.page { position: relative; background: #fff; box-shadow: var(--shadow-2); flex: none; }
-.page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
-.page .num-badge { position: absolute; top: -18px; left: 0; font-size: var(--fs-1); color: var(--ink-2); }
-.page.stale img { opacity: .55; filter: grayscale(.4); }
-.rowbox { position: absolute; border: 1px solid transparent; cursor: pointer; }
-.rowbox:hover { border-color: rgba(31, 95, 191, .55); background: rgba(31, 95, 191, .06); }
-.rowbox.spacer { border: 1px dashed rgba(122, 132, 151, .55); }
-.rowbox.sel { border: 2px solid var(--accent); background: rgba(31, 95, 191, .08); z-index: 3; }
-.rowbox.bad { border-color: var(--bad); background: rgba(179, 38, 30, .08); }
-.rowbox .tag { position: absolute; left: -2px; top: -18px; padding: 0 6px; font-size: var(--fs-1); background: var(--accent); color: #fff; border-radius: 3px 3px 0 0; white-space: nowrap; pointer-events: none; }
-.handle { position: absolute; width: 10px; height: 10px; background: #fff; border: 2px solid var(--accent); border-radius: 2px; }
-.handle.s { left: calc(50% - 5px); bottom: -6px; cursor: ns-resize; } .handle.e { right: -6px; top: calc(50% - 5px); cursor: ew-resize; }
-.drop-line { position: absolute; height: 3px; background: var(--accent); border-radius: 2px; pointer-events: none; z-index: 5; }
+.stage-inner { display: grid; justify-items: center; gap: var(--s-7); padding: var(--s-6) var(--s-6) var(--s-8); min-width: min-content; }
+.stage .page { position: relative; background: #fff; box-shadow: var(--shadow-2); flex: none; }
+
+/* Precision-canvas grid overlay: a light grid behind the page so free-position header items can be
+   aligned by eye; the canvas nudges by whole points (or tenths with Shift). Toggled by .grid-on. */
+.stage .page.grid-on::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(15, 27, 45, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 27, 45, 0.06) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.stage .page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.page .num-badge { position: absolute; top: -22px; left: 0; font-size: var(--fs-2); font-weight: 600; color: var(--ink-2); }
+.page.stale img { opacity: .55; filter: grayscale(.4); transition: opacity var(--t); }
+.rowbox { position: absolute; border: 1px solid transparent; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
+.rowbox:hover { border-color: rgba(37, 99, 235, .6); background: rgba(37, 99, 235, .07); }
+.rowbox.spacer { border: 1px dashed rgba(86, 97, 117, .55); }
+.rowbox.sel { border: 2px solid var(--accent); background: rgba(37, 99, 235, .09); z-index: 3; }
+.rowbox.bad { border-color: var(--bad-dot); background: rgba(217, 55, 45, .08); }
+.rowbox .tag { position: absolute; left: -2px; top: -20px; padding: 1px 7px; font-size: var(--fs-1); font-weight: 600; background: var(--accent); color: #fff; border-radius: 4px 4px 0 0; white-space: nowrap; pointer-events: none; }
+.handle { position: absolute; width: 11px; height: 11px; background: #fff; border: 2px solid var(--accent); border-radius: 3px; }
+.handle.s { left: calc(50% - 5px); bottom: -7px; cursor: ns-resize; } .handle.e { right: -7px; top: calc(50% - 5px); cursor: ew-resize; }
+.drop-line { position: absolute; height: 3px; background: var(--accent); border-radius: 2px; pointer-events: none; z-index: 5; box-shadow: 0 0 0 2px rgba(37, 99, 235, .2); }
 .dragging { cursor: grabbing !important; user-select: none; }
 .stage .overlay-msg { position: sticky; top: var(--s-3); left: 50%; width: fit-content; margin: var(--s-3) auto 0; padding: var(--s-2) var(--s-4); border-radius: 999px; background: var(--surface-1); box-shadow: var(--shadow-2); z-index: 10; }
-.stage .placeholder { padding: var(--s-8); color: var(--ink-2); text-align: center; }
+.stage .placeholder { padding: var(--s-8); color: var(--ink-2); text-align: center; display: grid; justify-items: center; gap: 12px; }
+
+/* Pieces inside a row: table cells and chart elements. Faint on a selected row, bold on hover, solid when chosen. */
+.partbox { position: absolute; box-sizing: border-box; border: 1px solid transparent; cursor: pointer; z-index: 1; }
+.rowbox.sel .partbox { border-color: rgba(124, 58, 237, .28); }
+.rowbox.sel .partbox.k-plot { border-style: dotted; }
+.partbox:hover { border-color: #7c3aed; background: rgba(124, 58, 237, .14); z-index: 4; }
+.partbox[data-kind="cell"]:hover { background: rgba(124, 58, 237, .10); }
+.partbox:not([data-kind="cell"]) { border-color: transparent; }
+.rowbox.sel .partbox:not([data-kind="cell"]) { border-color: rgba(234, 88, 12, .45); }
+.partbox:not([data-kind="cell"]):hover { border-color: #ea580c; background: rgba(234, 88, 12, .16); }
+.partbox.sel { border: 2px solid #7c3aed; background: rgba(124, 58, 237, .16); z-index: 5; }
+.partbox.sel:not([data-kind="cell"]) { border-color: #ea580c; background: rgba(234, 88, 12, .18); }
+.partbox .ptag { position: absolute; left: -2px; bottom: 100%; padding: 1px 6px; font-size: var(--fs-1); font-weight: 600; background: #7c3aed; color: #fff; border-radius: 4px 4px 0 0; white-space: nowrap; pointer-events: none; }
+.partbox.sel:not([data-kind="cell"]) .ptag { background: #ea580c; }
+.part-card { border: 1px solid #ddd6fe; background: #faf5ff; border-radius: var(--r-2, 8px); padding: 10px 12px; margin: 0 0 12px; }
+.part-card.chart { border-color: #fed7aa; background: #fff7ed; }
+.part-card h4 { margin: 0 0 2px; font-size: var(--fs-3, 13px); }
+.part-card .crumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.part-card .scope { display: flex; gap: 4px; margin: 6px 0; }
+.part-card .scope button.on { background: #7c3aed; color: #fff; }
+.part-card .swatches { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0; }
+.part-card .swatches button { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(0,0,0,.2); padding: 0; cursor: pointer; }
+.partbox .handle.cellh { background: #7c3aed; }

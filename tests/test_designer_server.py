@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from pdfreport.designer import preview, server
+from pdfreport.designer.session import DraftConflict
 from pdfreport.designer.draft import Draft
 from pdfreport.designer.store import Store, check_code
 from pdfreport.errors import ConfigError, RowError
@@ -15,12 +16,22 @@ from pdfreport.errors import ConfigError, RowError
 
 class FakeSession:
     ERRORS = (ConfigError, RowError)
+    DraftConflict = DraftConflict
     lock = threading.RLock()
     out = None
+    reset = 0
+
+    def is_stale(self, exc):
+        return "master token" in str(exc).lower()
+
+    def reset_connections(self):
+        self.reset += 1
 
     def open(self, sub_area, code=None, fresh=False):
         if sub_area == "bad":
             raise RowError("no such sub-area")
+        if sub_area == "expired" and not self.reset:
+            raise RuntimeError("Master token can never be renewed")
         if sub_area == "boom":
             raise ZeroDivisionError("bug")
         return {"opened": sub_area}
@@ -44,8 +55,8 @@ def post(url, body, header=True):
 
 
 def test_page_is_served_and_files_outside_static_are_not(base):
-    assert b"Report Studio" in urllib.request.urlopen(base + "/").read()
-    assert urllib.request.urlopen(base + "/js/main.js").headers["Content-Type"].startswith("text/javascript")   # modules need a JS type
+    assert b"PDF Studio" in urllib.request.urlopen(base + "/").read()
+    assert urllib.request.urlopen(base + "/js/app.js").headers["Content-Type"].startswith("text/javascript")   # modules need a JS type
     for path in ("/..%2f..%2fcli.py", "/../cli.py", "/nothing.js"):
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(base + path)
@@ -61,6 +72,22 @@ def test_user_errors_are_422_and_bugs_are_500_with_a_message(base):
     assert post(base + "/api/open", {"sub_area": "bad"}) == (422, {"error": "no such sub-area"})
     status, body = post(base + "/api/open", {"sub_area": "boom"})
     assert status == 500 and "ZeroDivisionError" in body["error"]
+    assert post(base + "/api/open", {"sub_area": "expired"}) == (200, {"opened": "expired"})   # reconnects and retries once
+
+
+def test_a_stale_draft_edit_is_a_409_conflict():
+    class Conflicting(FakeSession):
+        def op(self, name, args, revision=None, etag=None):
+            raise DraftConflict("this page is out of date: the draft changed elsewhere")
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(Conflicting()))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_port}"
+    try:
+        status, body = post(url + "/api/op", {"op": "set_field", "args": {"id": "r1", "column": "FNT_SIZE", "value": 9}, "etag": "stale"})
+        assert status == 409 and "out of date" in body["error"]
+    finally:
+        httpd.shutdown()
 
 
 class Cursor:
@@ -129,9 +156,15 @@ def test_a_draft_hides_the_published_rows_only_for_its_own_sub_area():
     assert repo.layout("B") == [{"from": "published", "sub": "B"}]
 
 
-def test_reports_using_finds_the_report_that_lists_a_sub_area():
-    assert preview.reports_using("PDF_ACPTBL_CMNDL_THRSHLDS_ANL") == ["thresholds"]
-    assert preview.reports_using("PDF_LOGO_PAGE_INFORMATIONAL_REPORT") == []
+def test_reports_using_finds_the_templates_that_list_a_sub_area():
+    from pdfreport import templates
+    from pdfreport.metadata.repository import MemoryRepository
+    from pdfreport.templates import Footer, Part, ReportDef
+    d = ReportDef("thresholds", "T", "f.pdf", "SELECT 1", (Part("PDF_ACPTBL_CMNDL_THRSHLDS_ANL", "provider"),), None)
+    rows = [{**r, "EDL_SOR_CD": "PST_ACTV"} for r in templates.to_rows(d)]
+    repo = MemoryRepository(rows)
+    found = preview.reports_using(repo, ["PDF_ACPTBL_CMNDL_THRSHLDS_ANL", "PDF_LOGO_PAGE_INFORMATIONAL_REPORT"])
+    assert found == {"PDF_ACPTBL_CMNDL_THRSHLDS_ANL": ["thresholds"], "PDF_LOGO_PAGE_INFORMATIONAL_REPORT": []}
 
 
 def test_query_tag_is_set_for_the_transaction_and_cleared_after():

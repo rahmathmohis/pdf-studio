@@ -1,12 +1,14 @@
 """One part of a report (a PDF sub-area): its pages become page templates plus a story of flowables."""
 from __future__ import annotations
 
+import ast
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from reportlab.platypus import FrameBreak, NextPageTemplate, PageBreak, PageTemplate
 
 from pdfreport.components.context import Context
+from pdfreport.components import table
 from pdfreport.components.registry import COMPONENTS
 from pdfreport.errors import RowError
 from pdfreport.layout.frames import Placed, place_frames
@@ -25,6 +27,39 @@ class PartLayout:
     templates: list[PageTemplate] = field(default_factory=list)
     story: list = field(default_factory=list)
     pages: int = 0
+
+
+def prefetch_part(ctx: Context, rows: list[LayoutRow], settings: PdfSettings) -> None:
+    """Start every query of the part at once. Builders then read answers that are already there or on the way."""
+    runner = ctx.runner
+    for t in settings.header_texts:
+        runner.prefetch(t.sql)
+    for row in rows:
+        runner.prefetch(row.sql)
+        if row.kind == "image":
+            runner.prefetch(row.sql2)
+            _prefetch_dict_queries(runner, row.sql2)
+    for row in rows:                      # chart cells need the table's rows first; the other queries run meanwhile
+        component = COMPONENTS.get(row.kind)
+        if row.kind == "table" and row.image_columns.strip() and component is not None and row.sql.strip():
+            try:
+                table.prefetch_cells(row, ctx, runner.run(row.sql, what=f"content query of {row.where}"))
+            except Exception:
+                pass                      # the real build reports the error with its row
+
+
+def _prefetch_dict_queries(runner, text: str) -> None:
+    """QRY_TXT_SCNDRY of some charts is a dict of named queries; start each one."""
+    text = (text or "").strip()
+    if not text.startswith("{"):
+        return
+    try:
+        found = ast.literal_eval(text)
+    except (ValueError, SyntaxError):
+        return
+    for sql in (found.values() if isinstance(found, dict) else ()):
+        if isinstance(sql, str):
+            runner.prefetch(sql)
 
 
 def _keep_rows(rows: list[LayoutRow], ctx: Context) -> list[LayoutRow]:
@@ -80,13 +115,22 @@ def layout_part(ctx: Context, sub_area: str, key: str, settings_rows=None) -> Pa
     """Build the templates and story for every page of `sub_area`. `key` keeps template ids unique across parts."""
     raw_rows = settings_rows or ctx.repo.layout(sub_area)
     settings: PdfSettings = read_settings(raw_rows)
-    rows = _keep_rows([parse_layout_row(r) for r in raw_rows], ctx)
+    parsed = [parse_layout_row(r) for r in raw_rows]
+    prefetch_part(ctx, parsed, settings)
+    rows = _keep_rows(parsed, ctx)
     images_dir: Path = ctx.images_dir
     texts = [(t, ctx.runner.run(t.sql, what=f"header text of {sub_area}").first) for t in settings.header_texts]
     texts = [(t, "" if v is None else str(v)) for t, v in texts]
-    def header(canvas, doc):
-        canvas._part_key = key          # lets the footer pass know which part a page belongs to
-        draw_header(canvas, texts, settings.header_lines, settings.header_logo, images_dir)
+    def header_for(number: int):
+        """The page header of the page numbered `number`: every header item of the part except those that leave this page out."""
+        shown = [(t, v) for t, v in texts if number not in t.except_pages]
+        lines = tuple(l for l in settings.header_lines if number not in l.except_pages)
+        logo = settings.header_logo if settings.header_logo and number not in settings.header_logo.except_pages else None
+
+        def header(canvas, doc):
+            canvas._part_key = key          # lets the footer pass know which part a page belongs to
+            draw_header(canvas, shown, lines, logo, images_dir)
+        return header
     part = PartLayout(key=key, page_number=settings.page_number)
     for index, page in enumerate(settings.pages):
         page_rows = [r for r in rows if r.page_sub_area == page.name]
@@ -94,7 +138,7 @@ def layout_part(ctx: Context, sub_area: str, key: str, settings_rows=None) -> Pa
             continue
         content = _content(page, page_rows, ctx)
         placed = place_frames(page, _heights(page, content), f"{sub_area} / {page.name}")
-        _add_page(part, ctx, key, index, page, content, placed, header)
+        _add_page(part, ctx, key, index, page, content, placed, header_for(page.number))
     return part
 
 

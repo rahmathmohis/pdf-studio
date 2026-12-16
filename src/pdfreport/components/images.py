@@ -6,6 +6,7 @@ import io
 from PIL import Image as PilImage
 from reportlab.platypus import Image
 
+from pdfreport.charts import parts
 from pdfreport.charts.registry import CHARTS
 from pdfreport.charts.spec import ChartSpec
 from pdfreport.components.context import Context
@@ -41,6 +42,15 @@ def chart_spec(row: LayoutRow, ctx: Context, key: tuple[int, int, object], sql: 
                      query=lambda q, extra=None: runner.run(q, extra, what=f"chart query of {where}").rows)
 
 
+def render_noted(chart, spec: ChartSpec, ctx: Context):
+    """(png, parts): the chart picture and, for the Designer only, where each drawn element sits in it."""
+    if ctx.recorder is None:
+        return chart(spec), []
+    with parts.collecting() as found:
+        png = chart(spec)
+    return png, list(found)
+
+
 def build_chart(row: LayoutRow, ctx: Context, width: float, result: Result | None) -> list:
     kind = row.need("image_type")
     chart = CHARTS.get(kind)
@@ -48,10 +58,11 @@ def build_chart(row: LayoutRow, ctx: Context, width: float, result: Result | Non
         raise RowError(f"{row.where}: column IMG_TYP has {kind!r}; known chart types: {', '.join(sorted(CHARTS))}")
     w, h = float(row.need("image_width_pt")), float(row.need("image_height_pt"))
     spec = chart_spec(row, ctx, (row.page, row.frame, row.order), row.sql, row.sql2, w, h)
-    png = chart(spec)
+    png, found = render_noted(chart, spec, ctx)
     if png is None:
         return []
     image = Image(io.BytesIO(jpeg(png)), width=w, height=h)
+    image.chart_parts = found
     image.hAlign = (row.h_align.strip() or "CENTER").upper()
     return [image]
 

@@ -1,0 +1,37 @@
+/* Validate: run a check of a PDF against Snowflake and read the result. */
+.val-grid { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: var(--s-6, 24px); align-items: start; }
+@media (max-width: 1000px) { .val-grid { grid-template-columns: 1fr; } }
+.val-form, .val-hist { padding: 18px; display: grid; gap: 14px; }
+.val-form h2, .val-hist h2 { margin: 0; font-size: 15px; }
+.val-form select, .val-form input[type=text] { width: 100%; height: 34px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; background: var(--surface-0); color: var(--ink); font: inherit; }
+.val-source { display: grid; gap: 8px; }
+.val-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--surface-0); }
+.val-opt.on { border-color: var(--accent-line); background: var(--accent-bg); }
+.val-opt.off { opacity: .55; cursor: default; }
+.val-opt .t { font-weight: 600; } .val-opt .m { font-size: var(--fs-1); color: var(--ink-3); }
+.val-note { font-size: var(--fs-1); color: var(--ink-3); margin: 0; }
+
+.val-out { display: grid; gap: 16px; min-width: 0; }
+.val-verdict { display: flex; align-items: center; gap: 14px; padding: 16px 18px; flex-wrap: wrap; }
+.val-verdict .big { font-size: 20px; font-weight: 700; }
+.val-verdict.ok .big { color: var(--ok); } .val-verdict.bad .big { color: var(--bad); }
+.val-verdict .meta { color: var(--ink-3); font-size: var(--fs-1); }
+.val-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.val-tile { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-0); }
+.val-tile .n { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; } .val-tile.ok .n { color: var(--ok); } .val-tile.bad .n { color: var(--bad); }
+.val-tile .l { font-size: var(--fs-1); color: var(--ink-3); }
+.val-list { display: grid; gap: 8px; }
+.val-item { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-0); overflow: hidden; }
+.val-item.bad { border-color: #e7a9a4; }
+.val-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; color: var(--ink); flex-wrap: wrap; }
+.val-row:hover { background: var(--surface-2); }
+.val-area { font-weight: 600; } .val-where { font-size: var(--fs-1); color: var(--ink-3); }
+.val-checks { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.val-detail { padding: 4px 14px 14px 38px; display: grid; gap: 8px; border-top: 1px solid var(--line); }
+.val-line { display: grid; gap: 2px; } .val-line .k { font-size: var(--fs-1); font-weight: 600; color: var(--ink-2); }
+.val-line .v { font-family: ui-monospace, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; background: var(--surface-2); border-radius: 6px; padding: 6px 8px; }
+.val-ok { color: var(--ink-3); font-size: var(--fs-1); }
+.val-filter { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+.val-hist-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-0); cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
+.val-hist-row.on { border-color: var(--accent-line); background: var(--accent-bg); }
+.val-wait { display: flex; align-items: center; gap: 12px; padding: 22px; color: var(--ink-2); }

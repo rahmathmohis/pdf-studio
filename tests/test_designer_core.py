@@ -97,7 +97,7 @@ def test_moving_an_image_row_moves_its_chart_settings(sample):
 def _session(sample, sub_area):
     from types import SimpleNamespace
     from pdfreport.designer.session import Session
-    s = Session(SimpleNamespace(database="DB"), None, None)
+    s = Session(SimpleNamespace(database="DB"))
     s.draft = _draft(sample, sub_area)
     s.saved = []
     return s

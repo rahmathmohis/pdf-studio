@@ -6,7 +6,7 @@ import io
 from matplotlib import patches
 from matplotlib.figure import Figure
 
-from pdfreport.charts import params
+from pdfreport.charts import params, parts
 from pdfreport.charts.spec import ChartSpec
 from pdfreport.charts.text import font_for, parse_styled
 from pdfreport.errors import RowError
@@ -71,6 +71,7 @@ def render(spec: ChartSpec) -> bytes | None:
     ax.set_xlim(-margin, total + margin)
     ax.set_ylim(0, Y_TOP)
     buf = io.BytesIO()
+    parts.note(fig, 85, tight=True)
     fig.savefig(buf, format="png", dpi=85, bbox_inches="tight", pad_inches=0, facecolor=fig.get_facecolor())
     return buf.getvalue()
 

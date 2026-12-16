@@ -4,8 +4,9 @@ export const initialState = {
   view: null,            // the open draft: {sub_area, code, revision, unsaved, can_undo, can_redo, rows[], problems[]}
   row: null,             // full field values of the primary selected row (for the inspector)
   selection: [],         // selected row ids; the last one is the primary
+  part: null,            // the clicked piece inside the primary row: {row: id, key, hover?} (a table cell or a chart element)
   preview: { pages: [], rects: [], loading: false, stale: false, error: "", at: 0 },
-  report: "", tin: "352528741", autoPreview: true, zoom: 1.35,
+  report: "", tin: "352528741", params: {}, filterDefs: [], autoPreview: true, zoom: 1.35,
   panels: { left: true, right: true, problems: false, drawer: null },   // drawer: null | "assistant" | "publish"
   busy: 0, status: { text: "", kind: "" }, proposal: null, ask: "",
   review: { against: "live", changes: null, queries: null, error: "" },   // publish drawer: draft compared with live or previous; null = needs loading

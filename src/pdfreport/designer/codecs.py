@@ -143,7 +143,7 @@ def encode(column: str, value: Any) -> str | None:
         kinds = {f["name"]: f["kind"] for f in schema.OBJECTS[column]}
         clean = {}
         for key, v in value.items():
-            if v in (None, ""):
+            if v in (None, "") or (key == "except_pages" and not v):
                 continue
             kind = kinds.get(key)
             clean[key] = _num(v) if kind == "number" else (bool(v) if kind == "bool" else v)

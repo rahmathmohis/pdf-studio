@@ -1,0 +1,125 @@
+# Synthetic seed for the Informational Report of provider 123456789 ("Episodes Testing Group").
+# It reproduces EpisodeTestingGroup_123456789_InformationalReport_CY2024_TNAUG26.pdf (page 2: five
+# episodes; pages 3-5: episode 1, Coronary Artery Bypass Graft, in full). Table values are the printed ones;
+# chart-only values (provider bars, quartile ends P0/P100, quartiles of the charts) are read or fitted from
+# the chart images in that PDF. Episodes 2-5 only carry what the overall page prints plus a small provider base,
+# so their contract pages render without detail. Every contract is informational: EPSD_INFRMTNL_IND = 'Y'
+# in every table it touches, no thresholds, no gain or risk sharing, no cost history.
+# No member-level data exists anywhere in this file.
+
+[population]
+care_providers = 12
+care_episodes = 2
+seed = 20260211
+tin_start = 700_000_000
+id_start = 9_000_000
+audit_row = false
+
+[provider]
+tin = "123456789"
+name = "Episodes Testing Group"
+payer = "Wellpoint"
+specialty = "Physician group"
+county = "Davidson"
+report_month = "February 2026"
+measure_start = 2025-01-01
+measure_end = 2025-09-30
+run_start = 2025-01-01
+run_end = 2025-09-30
+load_dtm = 2026-02-10T10:00:00
+report_date = 2026-02-10
+stop_loss = 0
+
+[[contract]]
+key = "cabg"
+id = "INFO_1_CABG"
+name = "Coronary Artery Bypass Graft"
+short = "CABG"
+seq = 1
+informational = true
+total_episodes = 2
+valid = 1
+cost = 59594
+adj_cost = 58471
+base_episodes = 38
+base_cost = 1272859
+base_adj_cost = 1373966
+base_rsk_fctr = 0.93
+provider_avgs = [17742, 20223, 25186, 26427, 29106, 29404, 30397, 36849, 39378, 41315, 42804, 44045, 46004, 46200, 54715, 58471, 81017]
+care_providers = 12
+care_episodes = 2
+drugs = [["OXYCODONE HCL (IR) 10 MG TAB", 20], ["CLOPIDOGREL 75 MG TABLET", 20], ["INDOMETHACIN 50 MG CAPSULE", 20], ["METHOCARBAMOL 500 MG TABLET", 20], ["NICOTINE 7 MG/24HR PATCH", 20]]
+metrics = [
+  {id = "CB1", name = "Follow-up care within the post-trigger window", desc = "Percent of valid episodes where the patient receives relevant follow-up care within the post-trigger window", group = "Informational", you = 100.0, base = 71.1, q = [50, 100, 100], p0 = 0, p100 = 100},
+  {id = "CB2", name = "Admission within the post-trigger window", desc = "Percent of valid episodes with a relevant admission or relevant observation care within the post-trigger window", group = "Informational", you = 0.0, base = 10.5, q = [0.06, 0.1, 0.1], p0 = -0.14, p100 = 100},
+  {id = "CB3", name = "Major morbidity", desc = "Percent of valid episodes where the patient has a major morbidity within the episode window", group = "Informational", you = 100.0, base = 36.8, q = [100, 100, 0], p0 = 100, p100 = 100},
+  {id = "CB4", name = "Mortality", desc = "Percent of total episodes with patient mortality within the episode window", group = "Informational", you = 0.0, base = 1.9, q = [0.04, 0.1, 0.1], p0 = -0.01, p100 = 100},
+  {id = "CB5", name = "Difference in Average MED/Day", desc = "Percent of valid episodes where the average difference in morphine equivalent dose (MED)/day during the post-trigger opioid window and the pre-trigger opioid window, across valid episodes, is less than or equal to zero", group = "Informational", you = 100.0, base = 100.0, q = [100, 100, 100], p0 = 100, p100 = 100},
+]
+categories = [
+  {code = "OP_PROF", name = "Outpatient professional", n = 1, you = 67, base_pct = 89, base = 389, q = [162, 298, 585], p0 = 40, p100 = 1000},
+  {code = "PHARMACY", name = "Pharmacy*", n = 1, you = 216, base_pct = 92, base = 135, q = [73, 105, 124], p0 = 30, p100 = 259},
+  {code = "ED_OBS", name = "Emergency department or observation", n = 0, you = 0, base_pct = 21, base = 740, q = [522, 551, 588], p0 = 0, p100 = 1376},
+  {code = "OP_LAB", name = "Outpatient lab", n = 1, you = 36, base_pct = 39, base = 25, q = [12, 20, 47], p0 = 5, p100 = 70},
+  {code = "OP_RAD", name = "Outpatient radiology", n = 0, you = 0, base_pct = 15, base = 54, q = [12, 25, 53], p0 = 0, p100 = 100},
+  {code = "IP_PROF", name = "Inpatient professional", n = 1, you = 9014, base_pct = 100, base = 5503, q = [4974, 5483, 6097], p0 = 3000, p100 = 18595},
+  {code = "IP_FAC", name = "Inpatient facility", n = 1, you = 48723, base_pct = 100, base = 29395, q = [22601, 29304, 38789], p0 = 15000, p100 = 52620},
+  {code = "OP_FAC", name = "Outpatient facility", n = 1, you = 415, base_pct = 68, base = 507, q = [52, 128, 313], p0 = 20, p100 = 882},
+  {code = "OTHER", name = "Other", n = 0, you = 0, base_pct = 7, base = 3359, q = [0, 2142, 4661], p0 = 0, p100 = 6800},
+]
+
+[[contract]]
+key = "femur"
+id = "INFO_2_FEMUR"
+name = "Femur/Pelvis Fracture"
+short = "FEMUR"
+seq = 2
+informational = true
+total_episodes = 11
+valid = 9
+cost = 205893
+base_episodes = 96
+base_cost = 2256000
+provider_avgs = [15500, 17800, 19400, 21000, 22877, 23900, 25600, 27300, 30100, 34800]
+
+[[contract]]
+key = "valve"
+id = "INFO_3_VALVE"
+name = "Heart Valve Replacement or Repair"
+short = "VALVE"
+seq = 3
+informational = true
+total_episodes = 4
+valid = 3
+cost = 176430
+base_episodes = 41
+base_cost = 2386200
+provider_avgs = [42000, 47500, 51000, 55200, 58810, 62400, 66800, 71900, 79000]
+
+[[contract]]
+key = "hiv"
+id = "INFO_4_HIV"
+name = "Human Immunodeficiency Virus (HIV) Infection"
+short = "HIV"
+seq = 4
+informational = true
+total_episodes = 58
+valid = 54
+cost = 52650
+base_episodes = 640
+base_cost = 646400
+provider_avgs = [520, 640, 760, 880, 975, 1050, 1170, 1320, 1560, 1880]
+
+[[contract]]
+key = "pci"
+id = "INFO_5_PCI"
+name = "Non-acute PCI"
+short = "PCI"
+seq = 5
+informational = true
+total_episodes = 1
+valid = 1
+cost = 8965
+base_episodes = 29
+base_cost = 263900
+provider_avgs = [6100, 6900, 7600, 8300, 8965, 9700, 10600, 11800, 13400]

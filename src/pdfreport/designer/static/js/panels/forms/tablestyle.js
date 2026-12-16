@@ -37,5 +37,9 @@ export function tableStyleForm(value, save, redraw) {
       h("button", { class: "btn small danger", onclick: () => { rules.splice(i, 1); push(); } }, "Remove"));
   });
   parts.push(h("button", { class: "btn small", onclick: () => { rules.push({ cmd: "BACKGROUND", range: ["0", "0", "-1", "0"], value: "" }); redraw && redraw(rules.map(formatRule)); } }, "+ Style rule"));
+  // The same rules as plain text, one per line: paste a whole style in one go, or read them at a glance.
+  const text = h("textarea", { class: "mono", spellcheck: false, rows: Math.min(14, Math.max(3, rules.length + 1)), "aria-label": "Style rules as text", placeholder: "One rule per line, e.g. BACKGROUND,0,0,-1,0,#4472C4",
+    value: rules.map(formatRule).join("\n"), onchange: (e) => save(e.target.value.split("\n").map((l) => l.trim()).filter(Boolean)) });
+  parts.push(h("details", { class: "rules-text" }, h("summary", {}, "Edit all rules as text"), text));
   return h("div", {}, ...parts);
 }

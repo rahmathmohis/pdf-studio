@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 
+from pdfreport.data.engine import QueryEngine
 from pdfreport.data.guard import check_read_only
 from pdfreport.data.template import Compiled, compile_template
 from pdfreport.errors import QueryError
@@ -25,22 +26,24 @@ class Result:
 
 
 class Runner:
-    """Runs stored SQL templates against one connection (opened with paramstyle='qmark').
+    """Runs stored SQL templates through a QueryEngine (parallel, with remembered answers).
 
+    `source` is a QueryEngine, or one connection opened with paramstyle='qmark' (wrapped in an inline engine).
     `values` holds the run values (provider, contract, period). Extra values for one call, such as clm_data_1, go in `extra`.
     """
 
-    def __init__(self, conn, db_name: str, values: Mapping[str, str]):
-        self._conn, self._db, self._values = conn, db_name, dict(values)
-
-    def with_values(self, **changes: str) -> "Runner":
-        return Runner(self._conn, self._db, {**self._values, **changes})
+    def __init__(self, source, db_name: str, values: Mapping[str, str]):
+        self._engine = source if isinstance(source, QueryEngine) else QueryEngine.single(source)
+        self._db, self._values = db_name, dict(values)
 
     @property
-    def values(self) -> Mapping[str, str]:
-        return self._values
+    def engine(self) -> QueryEngine:
+        return self._engine
 
-    def run(self, sql: str, extra: Mapping[str, str] | None = None, *, what: str = "query") -> Result:
+    def with_values(self, **changes: str) -> "Runner":
+        return Runner(self._engine, self._db, {**self._values, **changes})
+
+    def _prepare(self, sql: str, extra: Mapping[str, str] | None, what: str):
         allowed = set(self._values) | set(extra or {})
         try:
             compiled = _compile(sql, self._db, frozenset(allowed))
@@ -48,14 +51,30 @@ class Runner:
         except QueryError as exc:
             raise QueryError(f"{what}: {exc}; query starts {sql.strip()[:80]!r}") from None
         values = {**self._values, **(extra or {})}
+        return compiled.sql, tuple(values[n] for n in compiled.names)
+
+    def prefetch(self, sql: str, extra: Mapping[str, str] | None = None) -> None:
+        """Start a query now so its answer is ready when the builder asks. A bad query is reported later, by `run`."""
+        if not sql or not sql.strip():
+            return
         try:
-            cur = self._conn.cursor()
-            cur.execute(compiled.sql, tuple(values[n] for n in compiled.names))
-            return Result([tuple(r) for r in cur.fetchall()], [d[0] for d in cur.description])
+            self._engine.submit(*self._prepare(sql, extra, "prefetch"))
+        except QueryError:
+            pass
+
+    @property
+    def values(self) -> Mapping[str, str]:
+        return self._values
+
+    def run(self, sql: str, extra: Mapping[str, str] | None = None, *, what: str = "query") -> Result:
+        text, params = self._prepare(sql, extra, what)
+        try:
+            answer = self._engine.result(text, params)
         except QueryError:
             raise
         except Exception as exc:
             raise QueryError(f"{what} failed: {type(exc).__name__}: {str(exc)[:300]}") from None
+        return Result(list(answer.rows), list(answer.columns))
 
     def exists(self, sql: str, *, what: str = "query") -> bool:
         return bool(self.run(sql, what=what).rows)

@@ -7,7 +7,7 @@ from pathlib import Path
 from pdfreport.config import IDENT
 from pdfreport.errors import QueryError
 
-ALLOWED = re.compile(r"^CREATE (DATABASE|SCHEMA|TABLE) IF NOT EXISTS ", re.I)
+ALLOWED = re.compile(r"^CREATE (DATABASE|SCHEMA|TABLE|STAGE) IF NOT EXISTS ", re.I)
 
 
 def statements(path: Path, db_name: str) -> list[str]:

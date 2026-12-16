@@ -51,6 +51,24 @@ def counts_for_mean(avgs: list[float], total: int, target_sum: float, floor: int
     return best[0]
 
 
+def closest_counts(avgs: list[float], total: int, target_sum: float, floor: int = 1) -> list[int]:
+    """Exhaustive version of `counts_for_mean` for a handful of providers: the counts n_i >= floor that sum to
+    `total` and put sum(n_i * avgs_i) nearest to `target_sum` (ties: the most even split)."""
+    import itertools
+    k = len(avgs)
+    spare = total - floor * k
+    if spare < 0:
+        raise ConfigError(f"cannot give {k} parts at least {floor} from a total of {total}")
+    best = None
+    for cuts in itertools.combinations(range(spare + k - 1), k - 1):
+        parts = [b - a - 1 for a, b in zip((-1, *cuts), (*cuts, spare + k - 1))]
+        counts = [floor + v for v in parts]
+        key = (abs(sum(n * a for n, a in zip(counts, avgs)) - target_sum), max(counts))
+        if best is None or key < best[0]:
+            best = (key, counts)
+    return best[1]
+
+
 def integers_with_sum(rng: random.Random, n: int, total: int, lo: int = 1, hi: int | None = None,
                       spread: float = 0.5) -> list[int]:
     """n integers in [lo, hi] that sum to exactly `total`, with a lognormal-looking spread."""
